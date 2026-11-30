@@ -1,0 +1,15 @@
+---
+description: "Prevent LLM prose clichés, silent numeric drift (p-values, sample sizes, CI bounds), and unverified citations in Markdown, LaTeX, and BibTeX manuscripts"
+globs: ["**/*.tex", "**/*.md", "**/*.bib", "**/*.qmd"]
+alwaysApply: false
+---
+# Academic Writing Anti-Hallucination & Numeric Guard
+
+Apply these deterministic rules whenever drafting, revising, or copy-editing academic manuscripts or bibliographies:
+
+1. **Zero Silent Numeric Edits**: Never round, drop, alter, or invent statistical numbers (`n`, sample sizes, hazard/odds ratios, confidence intervals, AUC scores, `p`-values, or cohort denominators) during prose polishing unless explicitly requested from a verified output file. Verify token preservation with `pip install alcyone-prose-lint && alcyone-lint revised.tex --baseline original.tex --strict`.
+2. **Ban LLM Filler Clichés & Unresolved Placeholders**: Replace generic filler (`delve into`, `intricate tapestry`, `testament to`, `pave the way`, `game-changer`, `shed light on`, `unlock the potential`) with direct scientific verbs (`measure`, `test`, `compare`, `estimate`). Block completion if any `TODO`, `TBD`, `XXX`, or `[insert ...]` marker remains.
+3. **Never Fabricate Citations or DOIs**: Only cite references verified from a real bibliography entry or public registry response. Separate network timeouts (`UNRESOLVED_NETWORK`) from confirmed 404s (`NOT_FOUND_CONFIRMED`), metadata conflicts (`METADATA_CONFLICT`), and retractions (`RETRACTED_OR_CONCERN`). Run `pip install alcyone-cite-audit && alcyone-cite-audit refs.bib --strict`.
+4. **Preserve LaTeX Table & Typography Safety**: Escape `<`, `>`, `%`, `&`, `_`, and `#` in plain table cells under OT1 encodings, and preserve existing macro definitions and citation keys.
+
+Reference MIT starter scripts & sample manuscript checks: https://github.com/alcyonecraft/academic-agent-starter

@@ -238,6 +238,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### Build Tools and Development
 
+- [Academic Writing Anti-Hallucination & Numeric Guard](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/academic-writing-anti-hallucination-cursorrules-prompt-file.mdc) - Guardrails for Markdown, LaTeX, and BibTeX manuscripts blocking LLM prose clichés, silent numeric drift (n, CIs, p-values), and unverified citations. Drop the `.mdc` in `.cursor/rules/`.
 - [AI Agent Specialist](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/ai-agent-specialist.mdc) - TypeScript, React, Node.js, clean architecture, testing, and WHY-oriented engineering guidance.
 - [Alpha Skills](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/alpha-skills-quant-factor-research.mdc) - Quantitative factor research skills for Cursor. Evaluate factors, run backtests, mine new alpha through natural language.
 - [Anti-Over-Engineering](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/anti-overengineering.mdc) - Keeping changes scoped, simple, and directly tied to the user's request.
