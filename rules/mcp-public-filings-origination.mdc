@@ -18,7 +18,7 @@ Follow these engineering invariants whenever building AI agents, ETL pipelines, 
 ## 2. Enforce Hard Plain-USD Budget Caps & Exclusion Shields
 
 - Require an explicit numeric ceiling (`maxSpendUsd` / `--max-spend-usd`) on every CLI command, cron job, or autonomous tool-calling loop that can invoke paid endpoints (`lookup_property` at `$0.03`/parcel, `resolve_llc_owner` or `find_owner` at `$0.09` per verified hit / `$0.00` on miss).
-- Reserve each paid lookup's worst-case USD cost against `maxSpendUsd - reservedUsd` before dispatching the request; halt cleanly before any call that would exceed the cap, and retain the reservation on timeouts or ambiguous network failures until reconciled via workspace usage (`get_usage`, `$0.00`).
+- Reserve each paid lookup's worst-case USD cost against remaining budget (`maxSpendUsd - completedSpendUsd - reservedUsd`, requiring `completedSpendUsd + reservedUsd + worstCaseCallUsd <= maxSpendUsd`) before dispatching the request; move settled charges into `completedSpendUsd` before releasing their reservation, halt cleanly before any call or retry that would exceed `maxSpendUsd`, and retain the worst-case reservation on timeouts or ambiguous network failures until reconciled via workspace usage (`get_usage`, `$0.00`).
 - Load workspace exclusions (`list_blocklist`, `$0.00`) at the start of a run and skip NDA, portfolio, active-CRM, and passed-account domains or IDs before opening paid records or initiating outreach.
 - Handle HTTP `402` insufficient-balance responses deterministically without retry loops.
 
