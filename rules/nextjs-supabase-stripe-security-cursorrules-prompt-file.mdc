@@ -1,0 +1,634 @@
+---
+description: Security rules for Next.js + Supabase + Stripe apps built with AI assistance. Covers Row Level Security, secret handling, storage privacy, paid-API cost caps, webhook signature verification, per-route authorization, safe error handling, server-side getUser() session revalidation, views and SECURITY DEFINER functions, file upload content validation, and lockfiles and dependency supply-chain hygiene.
+globs:
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.js"
+  - "**/*.jsx"
+  - "**/*.sql"
+  - "**/package.json"
+  - ".gitignore"
+  - ".npmrc"
+  - ".github/workflows/*.yml"
+  - ".github/workflows/*.yaml"
+alwaysApply: true
+---
+
+<!--
+  How to use: place this file in your project's .cursor/rules/ directory
+  (create the directory if it does not exist). Cursor and Windsurf load
+  .mdc files from there automatically; with alwaysApply set above, these
+  rules stay active for every file in the project.
+-->
+
+# Security Rules — Next.js + Supabase + Stripe
+
+Apply every rule below whenever you write, edit, or review code in this project.
+These rules override convenience. If a faster approach conflicts with a rule, use
+the rule and say so in one short sentence.
+
+## 1. Row Level Security is mandatory, and policies must be scoped to the owner
+
+- Enable RLS on **every** table in the `public` schema, in the same migration
+  that creates the table. A table without RLS is a bug, not a TODO.
+- Write policies that compare the row to the caller, e.g.
+  `auth.uid() = user_id`, or to the caller's tenant via a membership join.
+- Never use `USING (true)` or `WITH CHECK (true)` as a general policy — not
+  "temporarily", not "just for the demo", not for authenticated users either.
+  `TO authenticated USING (true)` still means *every signed-in user can read
+  and write every row*.
+- If a table genuinely holds public read-only data, say which table and why in
+  a code comment, and scope the policy to `SELECT` only.
+
+```sql
+-- BAD: RLS is on, but the policy lets any signed-in user touch all rows
+alter table public.orders enable row level security;
+create policy "orders_all" on public.orders
+  for all to authenticated using (true) with check (true);
+
+-- GOOD: each user sees and modifies only their own orders
+alter table public.orders enable row level security;
+create policy "orders_owner" on public.orders
+  for all to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+```
+
+## 2. Server-side secrets never enter client code or `NEXT_PUBLIC_` variables
+
+- The Supabase `service_role` key bypasses RLS entirely. Use it only in
+  server-only code (Route Handlers, Server Actions, Edge Functions, scripts)
+  and read it from a non-public env var: `SUPABASE_SERVICE_ROLE_KEY`.
+- Anything prefixed `NEXT_PUBLIC_` is shipped to every visitor's browser.
+  Never put a service-role key, a database password, an AI provider key, or a
+  Stripe secret key behind `NEXT_PUBLIC_`.
+- Public by design: the Supabase `anon` / publishable key and the Stripe
+  publishable key (`pk_...`). Everything else is secret by default.
+- When you create a Supabase client for the browser, use the anon key. When you
+  need elevated access, do it in a server route that first checks the caller
+  (see rule 6) — never by shipping the service-role key to the client.
+
+```ts
+// BAD: service-role key in a client component — anyone can extract it
+// from the JS bundle and bypass every RLS policy you wrote.
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY! // ← full DB access, public
+);
+
+// GOOD: browser uses the anon key; elevated work happens server-side
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
+```
+
+## 3. Storage buckets are private by default
+
+- Create buckets with `public = false`. Serve private files through
+  short-lived signed URLs or server-authorized download routes rather than
+  public bucket URLs.
+- Make a bucket public only when the contents are meant to be world-readable
+  (e.g. product images), and write the reason in a comment next to the
+  migration. Never make buckets holding user uploads, invoices, exports, or
+  attachments public.
+- Deny direct client writes (`INSERT`, `UPDATE`, `DELETE`) on validated upload
+  buckets in `storage.objects` policies. Route validated uploads through a
+  trusted server-only Supabase client (`service_role`, see rule 2) after
+  server-side validation and re-encoding (see rule 11) — never grant
+  authenticated clients a write policy on the validated bucket, because the
+  same JWT can upload directly to Storage and bypass rule 11.
+
+```sql
+-- BAD: anyone on the internet can list and download every uploaded file
+insert into storage.buckets (id, name, public) values ('uploads', 'uploads', true);
+
+-- GOOD: private bucket; no client INSERT/UPDATE/DELETE policies on storage.objects
+-- (validated uploads write via a server-only service_role client; share via short-lived signed URLs)
+insert into storage.buckets (id, name, public) values ('uploads', 'uploads', false);
+```
+
+## 4. Every route that calls a paid API must be rate-limited and capped
+
+- Any endpoint that calls OpenAI, Anthropic, Replicate, ElevenLabs, or another
+  metered API must have, before it ships:
+  1. authentication (or an explicit, justified exception),
+  2. a per-user / per-IP rate limit,
+  3. a hard cap on per-request size (tokens, characters, seconds, pixels),
+  4. a daily or monthly usage ceiling per user, checked before the call.
+- An unauthenticated, uncapped AI endpoint is an open wallet: anyone can script
+  it and run up the account owner's bill. Treat "we'll add limits later" as a
+  release blocker.
+
+```ts
+// BAD: no auth, no limit, no cap — a loop with curl drains the API credit
+export async function POST(req: Request) {
+  const { prompt } = await req.json();
+  return Response.json(await openai.chat.completions.create({
+    model: "gpt-4o", messages: [{ role: "user", content: prompt }],
+  }));
+}
+
+// GOOD: auth → rate limit → daily ceiling → input cap → provider call
+export async function POST(req: Request) {
+  const user = await requireUser(req);
+  if (!user) return new Response("Unauthorized", { status: 401 });
+  if (!(await underRateLimit(user.id, req))) { // per-user / per-IP burst limit
+    return new Response("Too many requests", { status: 429 });
+  }
+  if (!(await underDailyLimit(user.id))) {
+    return new Response("Daily limit reached", { status: 429 });
+  }
+  const { prompt } = await req.json();
+  if (typeof prompt !== "string" || prompt.length > 4000) {
+    return new Response("Prompt too long", { status: 400 });
+  }
+  // ...call the provider with a max_tokens cap, then record usage
+}
+```
+
+## 5. Webhooks must verify the provider's signature before trusting the body
+
+- For Stripe, always construct the event with the raw request body and the
+  webhook signing secret (`STRIPE_WEBHOOK_SECRET`). If verification throws,
+  return `400` and do nothing else.
+- Never parse `req.json()` and act on fields like `payment_status` directly —
+  anyone can POST a fake "payment succeeded" body to a webhook URL.
+- Even after verifying the Stripe signature, check payment settlement before
+  fulfilling Checkout: only grant access on `checkout.session.completed` when
+  `session.payment_status === "paid"`. For delayed payment methods (which emit
+  `checkout.session.completed` while funds are still pending), grant access on
+  `checkout.session.async_payment_succeeded` and do not grant access on
+  `checkout.session.async_payment_failed`.
+- Apply the same pattern to every provider webhook (signature/HMAC check
+  first, business logic second). Handle each event idempotently: providers
+  retry, so the same event can arrive twice.
+
+```ts
+// BAD: trusts whatever arrives — a forged POST grants a free subscription
+export async function POST(req: Request) {
+  const body = await req.json();
+  if (body.type === "checkout.session.completed") {
+    await grantPremium(body.data.object.metadata.userId);
+  }
+  return new Response("ok");
+}
+
+// GOOD: verify the Stripe signature first, then fulfill only settled payments
+export async function POST(req: Request) {
+  const raw = await req.text();
+  const sig = req.headers.get("stripe-signature")!;
+  let event;
+  try {
+    event = stripe.webhooks.constructEvent(raw, sig, process.env.STRIPE_WEBHOOK_SECRET!);
+  } catch {
+    return new Response("Invalid signature", { status: 400 });
+  }
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
+    const session = event.data.object;
+    if (session.payment_status === "paid") {
+      const userId = session.metadata?.userId;
+      if (typeof userId === "string" && userId.length > 0) {
+        await grantPremium(userId);
+      }
+    }
+  }
+  // Do not grant access on checkout.session.async_payment_failed
+  return new Response("ok");
+}
+```
+
+Session `metadata` can be null, and the user mapping in it is set when the
+session is created — read it defensively and never grant when it is missing.
+
+## 6. Every API route must authenticate the caller and check ownership
+
+- At the top of every protected Route Handler / Server Action that reads or
+  mutates data: (1) resolve the session server-side (via `getUser()`, see
+  rule 9), (2) reject anonymous callers, and (3) verify the target resource
+  belongs to the caller before reading, updating, or deleting it. Explicit
+  exceptions are intentionally public routes and provider webhooks, which must
+  verify their provider signature instead of a user session (see rule 5).
+- Never trust identity or authority fields sent by the client: `userId`,
+  `role`, `isAdmin`, `price`, `amount`, `tenantId`. Derive identity from the
+  verified session (see rule 9), role from the database, and price from your
+  own catalog.
+- An `x-admin: true` header, a hidden form field, or a value in localStorage
+  is not an authorization check.
+
+```ts
+// BAD: the client decides who it is and what things cost
+export async function POST(req: Request) {
+  const { userId, price } = await req.json();
+  await charge(userId, price); // attacker sends someone else's id, price: 1
+}
+
+// GOOD: identity from the session, price from the server-side catalog
+export async function POST(req: Request) {
+  const user = await requireUser(req);
+  if (!user) return new Response("Unauthorized", { status: 401 });
+  const { productId } = await req.json();
+  const product = await getProduct(productId); // price lives here, server-side
+  await charge(user.id, product.priceCents);
+}
+```
+
+## 7. Secrets stay out of the repository
+
+- Keep all secrets in `.env.local` (or the platform's env settings). Commit
+  only `.env.example` with placeholder values, never real ones.
+- Ensure `.gitignore` contains `.env*` with the exception `!.env.example`.
+- If a real secret is ever committed, treat it as compromised: rotate it.
+  Deleting the line in a later commit does not help — the value remains in
+  git history.
+- Refer to secrets by env var name in code and docs, never by value.
+
+```gitignore
+# GOOD .gitignore — real env files stay local, the template stays shared
+.env*
+!.env.example
+```
+
+## 8. Errors and logs must not leak secrets or internals
+
+- Return generic messages to clients ("Something went wrong", "Not found",
+  "Unauthorized"). Never return raw exception messages, stack traces, SQL
+  errors, or the text of upstream provider errors — they reveal schema,
+  file paths, and sometimes credentials.
+- Log details server-side with the secrets stripped: never log full request
+  headers (`Authorization`), env vars, tokens, or complete request bodies of
+  auth/payment calls.
+- A resource that exists but belongs to someone else should look like
+  `404 Not Found`, not `403 belongs to user X`.
+
+```ts
+// BAD: ships the database error (and your schema) to the browser
+catch (err) {
+  return Response.json({ error: String(err), stack: err.stack }, { status: 500 });
+}
+
+// GOOD: generic outside, detailed (and redacted) only in server logs
+catch (err) {
+  console.error("order_create_failed", { userId: user.id, code: err.code });
+  return Response.json({ error: "Something went wrong" }, { status: 500 });
+}
+```
+
+## 9. Revalidate server-side auth with `getUser()`, never trust `getSession()`
+
+- In every **protected** Route Handler, Server Action, `middleware.ts` auth
+  check, and server-side data or permission path, call `supabase.auth.getUser()`
+  to revalidate the token with the Auth server and reject immediately on
+  `error || !user`. Explicitly exclude intentionally public routes and
+  provider webhooks from immediate user-session rejection — a Stripe webhook
+  has no Supabase user session and must authenticate via Stripe signature
+  verification instead (see rule 5). Never authorize server-side actions from
+  `getSession()` (which reads cookie/storage state without verifying the JWT
+  signature or querying the Auth server while unexpired, though it may attempt
+  a refresh near expiry) or from hand-decoded JWT payloads, and **never fall
+  back to `getSession()` when `getUser()` fails**.
+- **Permitted boundary:** Browser components may call `getSession()` strictly
+  for non-authoritative UI state (e.g., navbar login indicators), as long as
+  every protected server route independently enforces `getUser()`.
+- `getUser()` proves *who* is calling, not *what* they own: still scope every
+  query by `user.id` alongside RLS (with a `service_role` client,
+  `.eq("user_id", user.id)` is the sole boundary). For raw
+  `Authorization: Bearer <token>` requests (e.g., mobile apps), extract a
+  non-empty Bearer token, validate it via `supabase.auth.getUser(token)`
+  checking `error || !user`, and prefer a user-scoped client over `service_role`.
+- With `@supabase/ssr`, wire both `getAll` and `setAll` cookie handlers — wrap
+  `setAll` in `try/catch` for read-only Server Components and refresh sessions
+  in `middleware.ts` so refreshed tokens persist. Call `getUser()` once per
+  request and pass the verified user down.
+- **Boundary note (`getClaims()` & revocation):** In verified `@supabase/auth-js`
+  implementations, `getClaims()` verifies `RS256` and `ES256` tokens locally
+  via JWKS (falling back to the Auth server for symmetric `HS256`), so local
+  verification does not contact the Auth server for recently deleted or revoked
+  users while a token remains unexpired. Revocation timing also varies across
+  actions (delete, ban, sign-out, key rotation) and deployed Auth server
+  versions; default to `getUser()` for writes and sensitive auth checks and
+  verify exact revocation behavior on your target deployment.
+
+```ts
+// BAD: trusts cookie storage without Auth-server revalidation (or falls back to getSession())
+export async function GET() {
+  const supabase = await createServerSupabase();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return new Response("Unauthorized", { status: 401 });
+  // Deleted/revoked users may pass until expiry; tampered claims bypass app-layer, middleware, or service-role checks
+  const { data } = await supabase.from("invoices").select("*").eq("user_id", session.user.id);
+  return Response.json(data);
+}
+
+// GOOD: revalidate with the Auth server, fail closed on error || !user, then scope by user.id
+export async function GET() {
+  const supabase = await createServerSupabase(); // @supabase/ssr: getAll + setAll (try/catch in RSC)
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) return new Response("Unauthorized", { status: 401 });
+
+  const { data } = await supabase
+    .from("invoices")
+    .select("*")
+    .eq("user_id", user.id); // pairs with RLS; sole boundary if using service_role
+  return Response.json(data);
+}
+// Raw Bearer path: match /^Bearer\s+(.+)$/i (reject if missing), call supabase.auth.getUser(token),
+// reject on `error || !user`, then query with a user-scoped client + `.eq("user_id", user.id)`.
+```
+
+## 10. Scope views with `security_invoker` and lock down `SECURITY DEFINER` functions
+
+- PostgreSQL views execute with the view owner's privileges by default, which
+  bypasses base-table RLS when the owner is exempt. Even `ALTER TABLE ... FORCE ROW LEVEL SECURITY`
+  does not restrict a `SUPERUSER` or `BYPASSRLS` owner (standard Supabase
+  migrations configure `postgres` with `BYPASSRLS` — verify actual attributes
+  in `pg_roles` on your instance). Pick one of two valid view patterns in the
+  same migration:
+  1. **Exposed view (PostgreSQL 15+):** set `with (security_invoker = true)`
+     so base-table RLS and caller privileges apply, and explicitly
+     `revoke`/`grant` minimal permissions.
+  2. **Server-only unexposed view:** place the view in a non-exposed schema
+     (e.g. `private`, excluded from PostgREST's exposed schema list) and
+     `revoke all ... from public, anon, authenticated`. Note that
+     `service_role` does **not** bypass PostgREST's exposed-schema allowlist:
+     query unexposed `private` views through a direct server-side Postgres
+     connection or a constrained RPC, not directly via the `supabase-js` Data API.
+- Materialized views store static snapshots and support neither
+  `security_invoker` nor `ENABLE ROW LEVEL SECURITY` in PostgreSQL. Never
+  expose materialized views holding private data to API roles — move them to a
+  non-exposed schema with privileges revoked from `public, anon, authenticated`,
+  or use a standard `security_invoker = true` view for per-user RLS.
+- **Prefer `SECURITY INVOKER` for database functions** so base-table RLS
+  enforces access automatically. Use `SECURITY DEFINER` only when limited
+  privilege elevation is genuinely required (e.g., returning a caller's own
+  aggregate total without granting direct `SELECT` on the detail table).
+- Every `SECURITY DEFINER` function must enforce all controls together: isolate
+  exposure (prefer a non-exposed schema such as `private` or minimize exposed
+  surface), pin `set search_path = ''`, schema-qualify every object reference
+  (`public.invoices`, `auth.uid()`), check `auth.uid() is not null` and scope
+  every query to `auth.uid()` (**never trust caller-supplied identity
+  parameters** like `p_user_id`), and explicitly `revoke execute on function <schema>.<fn>(<arg_types>) from public, anon, authenticated`
+  (PostgreSQL grants `EXECUTE` to `PUBLIC` by default, and Supabase default
+  privileges in `public` also commonly grant to API roles — verify your
+  instance ACLs) before granting only to required roles.
+- **Recommended hardening:** Run Supabase Database Linter checks regularly
+  (`security_definer_view`, `function_search_path_mutable`,
+  `materialized_view_in_api`, alongside `rls_disabled_in_public`) and inspect
+  `pg_roles` and object ACLs directly on your target instance.
+
+```sql
+-- BAD: owner-privileged view bypasses RLS; definer function has mutable search_path,
+-- trusts caller-supplied p_user_id, and leaves default PUBLIC/anon EXECUTE open
+create view public.invoice_totals as
+  select user_id, sum(amount_cents) as total_cents from public.invoices group by user_id;
+
+create function public.invoice_total(p_user_id uuid, p_invoice_id uuid)
+returns bigint language sql security definer as $$
+  select amount_cents from invoices where id = p_invoice_id and user_id = p_user_id;
+$$;
+
+-- GOOD (view): run with caller privileges & RLS (or move to non-exposed `private` schema + revoke all)
+create view public.invoice_totals with (security_invoker = true) as
+  select user_id, sum(amount_cents) as total_cents from public.invoices group by user_id;
+revoke all on public.invoice_totals from public, anon;
+grant select on public.invoice_totals to authenticated;
+
+-- GOOD (function): prefer SECURITY INVOKER; if limited elevation is genuinely required, lock all controls:
+create or replace function private.invoice_total(p_invoice_id uuid)
+returns bigint language sql security definer set search_path = '' as $$
+  select amount_cents from public.invoices
+  where auth.uid() is not null and id = p_invoice_id and user_id = auth.uid();
+$$;
+revoke execute on function private.invoice_total(uuid) from public, anon, authenticated;
+grant execute on function private.invoice_total(uuid) to authenticated;
+```
+
+## 11. Validate uploaded file content, size, and encoding on the server
+
+- Private buckets (rule 3) control *who can download*, not *what gets stored*.
+  Client `accept` attributes are fine as UX hints, never as enforcement. Treat
+  `file.name` and `file.type` as untrusted input and enforce all checks on the
+  server from actual bytes before writing to storage:
+  1. **Size caps (platform-aware):** Reject oversized uploads before storing,
+     and re-check re-encoded output size if your limit applies to stored bytes.
+     Because `req.formData()` buffers the body in memory and `Content-Length`
+     is client-supplied (and absent on chunked requests), pair application
+     checks with a real gateway/platform body cap or a streaming multipart
+     parser. Size thresholds depend on your deployment platform — Next.js
+     documents a 1 MB default for Server Actions (`experimental.serverActions.bodySizeLimit`)
+     and no built-in cap for App Router Route Handlers, while managed hosts
+     impose their own request-body caps (for example, Vercel documents a 4.5 MB
+     default with an opt-in 20 MiB option depending on plan and runtime; verify
+     your target host and account for multipart overhead). For larger files,
+     use signed direct uploads to a quarantine area before server validation.
+  2. **Three-way allowlist & error handling:** Sniff magic bytes server-side
+     (e.g., `fileTypeFromBuffer` from `file-type` v17+) and require a strict
+     match across original filename extension (requiring a non-empty basename
+     and `.` separator, normalizing `.jpg` and `.jpeg` to `image/jpeg`),
+     non-empty declared MIME (`file.type`), and sniffed byte type. Catch
+     malformed multipart parsing, truncated-file sniffing, and image decoding
+     errors, returning generic `4xx` with zero storage writes. Reject
+     executables, scripts, and active web documents (`.html`, `.htm`, `.svg`,
+     `.js`, `.php`, `.sh`) on image/general endpoints. If your product
+     specifically requires non-image attachments (such as `.pdf`), use a
+     dedicated allowlist with magic-byte matching and attachment-only serving
+     (magic bytes verify header signatures, not absence of malicious active
+     document payloads).
+  3. **Random storage keys & image re-encoding:** Store objects under
+     `${user.id}/${crypto.randomUUID()}.${ext}` — never use `file.name` in
+     paths; strip control characters and path separators before saving the
+     original name in the database for escaped display only. Decode images with
+     bounded input pixels (`limitInputPixels`) and re-encode server-side (e.g.,
+     `sharp` strips EXIF/GPS and trailing payloads by default when
+     `.withMetadata()` is omitted; call `.rotate()` first to preserve
+     orientation, and use PNG `compressionLevel` rather than `quality`).
+  4. **Trusted server-only storage writes:** After validating the caller with
+     `getUser()`, write validated bytes (and any failure-rollback `remove()`)
+     to the validated bucket through a trusted server-only Supabase client
+     (`service_role`, see rule 2) — never the caller's client. Pair this with
+     Storage policies denying direct client writes on the validated bucket (see
+     rule 3) so a caller cannot reuse their JWT to bypass validation and
+     re-encoding.
+- Serve downloads using the server-determined `Content-Type` and
+  `X-Content-Type-Options: nosniff`; serve non-reencoded allowed attachments
+  (such as PDFs) with `Content-Disposition: attachment`. Verify these headers
+  on the actual download route or storage configuration — setting `contentType`
+  on `upload()` alone does not add `nosniff` or `attachment`. Never map user
+  uploads under your main origin's `/public`.
+- **Recommended hardening:** Enforce a cumulative per-user storage quota
+  (counted on stored bytes, or an equivalent usage/budget cap) so one account
+  cannot run up tiered storage bills (often starting at `USD xx`/month) by
+  repeatedly uploading valid small files.
+
+```ts
+// BAD: trusts client filename, MIME, and size — saves raw bytes straight to storage
+export async function POST(req: Request) {
+  const form = await req.formData();
+  const file = form.get("file") as File;
+  await supabase.storage.from("uploads").upload(file.name, file, { contentType: file.type });
+}
+
+// GOOD: auth → size check → safe parse & 3-way byte match → re-encode → server-only write under random key
+import { fileTypeFromBuffer } from "file-type";
+import sharp from "sharp";
+
+const MAX_BYTES = 4 * 1024 * 1024; // example cap; size below your platform's body limit minus multipart overhead
+const ALLOWED = {
+  "image/png": { canonicalExt: "png", exts: ["png"] },
+  "image/jpeg": { canonicalExt: "jpg", exts: ["jpg", "jpeg"] },
+  "image/webp": { canonicalExt: "webp", exts: ["webp"] },
+} as const;
+
+export async function POST(req: Request) {
+  const supabase = await createServerSupabase();
+  const { data: { user }, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !user) return new Response("Unauthorized", { status: 401 });
+
+  const rawLen = req.headers.get("content-length");
+  if (rawLen !== null) {
+    const n = Number(rawLen);
+    if (!Number.isFinite(n) || n < 0 || n > MAX_BYTES + 64 * 1024)
+      return new Response("File too large", { status: 413 });
+  }
+
+  let form: FormData;
+  try { form = await req.formData(); } // pair with gateway hard cap or streaming parser for OOM safety
+  catch { return new Response("Invalid upload", { status: 400 }); }
+
+  const file = form.get("file");
+  if (!(file instanceof File) || file.size === 0) return new Response("Bad request", { status: 400 });
+  if (file.size > MAX_BYTES) return new Response("File too large", { status: 413 });
+
+  const baseName = file.name.replace(/^.*[\\/]/, "");
+  const dot = baseName.lastIndexOf(".");
+  const origExt = dot > 0 ? baseName.slice(dot + 1).toLowerCase() : "";
+
+  let buf: Buffer, sniffed: Awaited<ReturnType<typeof fileTypeFromBuffer>>;
+  try {
+    buf = Buffer.from(await file.arrayBuffer());
+    sniffed = await fileTypeFromBuffer(buf);
+  } catch { return new Response("Unsupported file", { status: 415 }); }
+
+  const rule = sniffed ? ALLOWED[sniffed.mime as keyof typeof ALLOWED] : undefined;
+  if (!sniffed || !rule || !file.type || file.type !== sniffed.mime || !rule.exts.includes(origExt as never)) {
+    return new Response("Unsupported or mismatched file type", { status: 415 });
+  }
+
+  let clean: Buffer;
+  try {
+    const img = sharp(buf, { limitInputPixels: 25_000_000 }).rotate();
+    clean = rule.canonicalExt === "png"
+      ? await img.png({ compressionLevel: 9 }).toBuffer()
+      : await img.toFormat(rule.canonicalExt === "jpg" ? "jpeg" : "webp", { quality: 82 }).toBuffer();
+  } catch { return new Response("Invalid image", { status: 400 }); }
+  if (clean.length > MAX_BYTES) return new Response("File too large", { status: 413 });
+
+  const key = `${user.id}/${crypto.randomUUID()}.${rule.canonicalExt}`;
+  const storageAdmin = createServiceRoleSupabase(); // server-only service_role client; bucket denies direct client writes (rule 3)
+  const { error: upErr } = await storageAdmin.storage
+    .from("uploads").upload(key, clean, { contentType: sniffed.mime, upsert: false });
+  if (upErr) return new Response("Upload failed", { status: 500 });
+
+  const safeName = baseName.replace(/[\x00-\x1f\x7f\\/]/g, "_").slice(0, 200);
+  const { error: dbErr } = await supabase.from("uploads").insert({
+    user_id: user.id, storage_key: key, original_name: safeName, mime: sniffed.mime, bytes: clean.length,
+  });
+  if (dbErr) {
+    const { error: rmErr } = await storageAdmin.storage.from("uploads").remove([key]);
+    if (rmErr) console.error("upload_cleanup_failed", { key });
+    return new Response("Something went wrong", { status: 500 });
+  }
+  return Response.json({ key }); // serve via download route/storage config with nosniff (& attachment for non-images)
+}
+```
+
+## 12. Commit lockfiles, run frozen installs, verify new packages, and gate on high-severity audits
+
+- Commit the lockfile matching your package manager (`package-lock.json`,
+  `pnpm-lock.yaml`, `yarn.lock`, or `bun.lock` / legacy `bun.lockb`). Never add
+  it to `.gitignore` or mix multiple lockfiles. In CI, always run frozen
+  installs (`npm ci`, `pnpm install --frozen-lockfile`,
+  `yarn install --immutable` for Yarn v2+ / `yarn install --frozen-lockfile`
+  for Yarn 1, `bun install --frozen-lockfile`) so lockfile drift fails
+  immediately; never fall back with `npm ci || npm install`.
+- AI assistants fabricate plausible package names that attackers can register
+  (slopsquatting). Before installing any new package, verify the exact package
+  name in official documentation and check its registry metadata (`npm view`)
+  and download history — watch for newly created packages, missing
+  repositories, or unfamiliar maintainers.
+- Run dependency audits in CI and on a schedule, blocking releases on `high`
+  and `critical` findings (`npm audit --audit-level=high`,
+  `pnpm audit --audit-level high`, `yarn npm audit --severity high`,
+  `bun audit --audit-level=high` — verify exit behavior on your locked tool
+  version). **Yarn 1 (Classic) caveat:** `yarn audit --level high` filters
+  *displayed output only* and does not restrict the exit-code threshold
+  (low-only advisories still exit non-zero); for high-only gating in Yarn 1,
+  parse the full JSON audit summary and fail closed on scan errors or missing
+  summaries. Never swallow audit failures with `|| true` or
+  `continue-on-error: true`, and chain steps (`&&` or explicit failure checks)
+  so a failed audit stops the build. Remediate by upgrading compatible parent
+  packages, replacing affected dependencies, or pinning patched transitive
+  versions with `overrides` (npm), `resolutions` (Yarn), or
+  `"pnpm": { "overrides": ... }` in `package.json` — do not blindly run
+  untested `audit fix --force`. Note that `devDependencies` also execute in CI
+  and build pipelines, so real `high`/`critical` advisories are not
+  automatically exempt just because a dependency is dev-only.
+- **Recommended hardening:** Review lockfile diffs on PRs for unexpected
+  transitive packages or untrusted lifecycle scripts; where your build does not
+  need install scripts, disable them *before* install (`npm ci --ignore-scripts`
+  or `npm config set ignore-scripts true` prior to install) after testing your
+  exact dependency and platform combination; optionally pin direct versions
+  (`save-exact=true`) and enable Dependabot or Renovate for routine security
+  updates.
+
+```bash
+# BAD: lockfile ignored, floating install, and swallowed audit failures
+# .gitignore: package-lock.json
+npm install && (npm audit || true) && npm run build
+
+# GOOD: committed lockfile, frozen install, chained high-severity gate that blocks the build on failure
+# (optional hardening before install once build-tested: npm ci --ignore-scripts)
+npm ci && npm audit --audit-level=high && npm run build
+
+# Verify an unfamiliar package before installing (both @scope/pkg and @scope%2Fpkg work on /point/)
+npm view @supabase/ssr name version dist-tags repository.url maintainers time.created
+curl -s "https://api.npmjs.org/downloads/point/last-week/@supabase/ssr"
+```
+
+## Final self-review before you finish a task
+
+Before saying a change is done, re-scan what you produced and confirm:
+
+1. Every new table has RLS enabled and owner-scoped policies.
+2. No `service_role`, secret key, or password appears in client code or in a
+   `NEXT_PUBLIC_` variable.
+3. New buckets are private unless a comment justifies them being public, and
+   validated upload buckets deny direct client writes.
+4. New paid-API routes have auth, a rate limit, an input cap, and a usage cap.
+5. New webhooks verify signatures before any state changes, and Stripe Checkout
+   only grants access once payment is settled (`payment_status === "paid"` or
+   `checkout.session.async_payment_succeeded`).
+6. Every protected route resolves the caller server-side and checks resource
+   ownership (while webhooks verify provider signatures); no client-sent
+   `userId` / `role` / `price` is trusted.
+7. No real secret values were added to any committed file.
+8. Error responses are generic; logs contain no tokens or auth headers.
+9. Protected server-side auth checks call `getUser()` (never `getSession()`),
+   fail closed on `error || !user`, and never fall back to `getSession()` (with
+   public routes and signature-verified webhooks as explicit exceptions).
+10. Exposed views set `security_invoker = true` (or stay unexposed in a private
+    schema with privileges revoked); `SECURITY DEFINER` functions are used only
+    when required, pin `search_path = ''`, qualify all objects, enforce
+    `auth.uid()`, and revoke default `PUBLIC`/`anon` execute.
+11. File uploads enforce platform-aware size caps, 3-way dot-separated
+    extension/MIME/magic-byte allowlists with full error handling, random
+    server-generated keys, image re-encoding (metadata stripped), trusted
+    server-only storage writes (no direct client write policy on the validated
+    bucket), and safe serving headers (`nosniff`, and `attachment` for
+    non-reencoded files).
+12. Matching lockfiles are committed (never `.gitignore`d), CI runs frozen
+    installs, new packages are verified before installing, and high-severity
+    audit failures block the build without being swallowed.
