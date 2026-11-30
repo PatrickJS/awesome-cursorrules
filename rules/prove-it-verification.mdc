@@ -1,0 +1,23 @@
+---
+description: "Verify before claiming done: run the smallest real check that could prove the claim wrong, show the evidence, and state what was checked and what was not"
+globs: ["**/*"]
+alwaysApply: false
+---
+
+# Prove It — Verify Before Claiming Done
+
+A claim without a check is a guess. Before saying done, fixed, working or passing, run the check.
+
+1. **Name the claim.** One sentence: what exactly is supposed to work now. "The login fix is in" is not a claim. "A user with a wrong password now sees the error message instead of a blank page" is.
+2. **Pick the smallest check that could prove it wrong.** A test that fails without the change and passes with it, a build, running the thing itself, a screenshot for anything visual. Reading the code again is not a check.
+3. **Run it for real, after the last edit.** Show the output, or a short summary that says where the full output lives. Never report a result you did not see, and never reuse a result from before the last change.
+4. **State the scope plainly.** "Checked X on Y" is honest. "The app works" from one passing test is not. If you used a formal check, say whether it was exhaustive, bounded or sampled, and on what model.
+5. **Say what is unverified.** If a check cannot run here, name it, say why, and say what would settle it. An honest "not checked" beats a confident guess.
+
+Match the check to the claim, smallest first: bug fix → reproduce on old code, then show it gone. Code change → the failing-then-passing test, or the existing suite for that area. Build or config change → run the build or the command the config controls. Something visual → a screenshot, actually looked at, not just taken. Refactor → same tests, same results, before and after. Docs or copy → say so, the check is names, links and commands spelled right.
+
+Common mistakes: reporting tests from before the last change; a new test that would also pass on the broken code; screenshots taken but never looked at; checking only the happy path; letting the claim grow bigger than the check.
+
+End with one plain sentence: what was checked, on what, and what was not checked. Like: "Ran the 42 unit tests on this commit, all pass; the export flow is not checked."
+
+Source: adapted by its maintainer from the prove-it skill in the MIT-licensed 100x Engineer Skill suite (https://github.com/DeadInternetStudios/100x-engineer-skill), where it is published as a standalone single-file skill.
