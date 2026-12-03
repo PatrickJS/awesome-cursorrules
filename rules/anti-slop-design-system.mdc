@@ -1,0 +1,44 @@
+---
+description: Enforce distinctive, non-Inter studio typography, 5-token OKLCH palettes, and 9-section DESIGN.md discipline across AI-built web apps
+globs: **/*.tsx, **/*.jsx, **/*.ts, **/*.js, **/*.css, **/*.html, **/*.vue, **/*.svelte, **/*.astro
+alwaysApply: false
+---
+
+# Anti-Slop Design System Rules
+
+Prevent generic AI-template visuals (`Inter` + neutral gray + purple-indigo Tailwind gradients) by enforcing structured typographic hierarchy and semantic OKLCH design tokens.
+
+## 1. Typography Discipline (Display vs. Body Separation)
+- **Never** default to `Inter`, `Roboto`, `Space Grotesk`, or system-sans headings unless explicitly requested.
+- Separate **Display headings (`32px–96px` H1/H2)** from **UI/Body text (`14px–18px`)**:
+  - Pair expressive SIL OFL variable display masters (`Fraunces`, `Bricolage Grotesque`, `Newsreader`, `Syne`, `Recursive`, `Archivo`) with high-legibility body faces (`DM Sans`, `Plus Jakarta Sans`, `Instrument Sans`, `Source Sans 3`, `Lora`) and a clean mono (`IBM Plex Mono`, `JetBrains Mono`).
+- Use tight display tracking (`-0.02em` to `-0.04em`), tight display line-height (`1.03–1.08`), and fluid `clamp()` sizing:
+  ```css
+  --text-hero: clamp(2.5rem, 5.5vw, 4.75rem);
+  --text-h2: clamp(1.75rem, 3.2vw, 2.75rem);
+  --text-body: clamp(1rem, 1.1vw, 1.125rem);
+  ```
+
+## 2. Semantic 5-Token OKLCH Palette
+- Define and strictly reuse 5 semantic CSS custom properties (`--color-bg`, `--color-surface`, `--color-fg`, `--color-accent`, `--color-muted`) in both hex and `oklch(...)` (mapped into Tailwind v4 `@theme` or Tailwind v3 `theme.extend`).
+- Maintain WCAG AA contrast (`>= 4.5:1`) between `--color-bg` and `--color-fg`.
+- Avoid generic `from-indigo-500 to-purple-600` gradients on hero text or primary buttons.
+
+## 3. Structural Rhythm & Elevation
+- Anchor every card, input, and CTA button to a single `--radius-base` token (`0px–24px`).
+- Prefer crisp `1px` hairline borders and tonal surface steps (`--color-bg` → `--color-surface`) over heavy blurry drop shadows.
+- Enforce a strict 4px/8px spacing scale (`8 / 12 / 16 / 24 / 32 / 48 / 64px`) and minimum `44px` mobile touch targets.
+
+## 4. `DESIGN.md` Project Contract
+Before scaffolding multiple screens, establish a root `DESIGN.md` covering:
+1. Visual Theme & Atmosphere
+2. Color Palette & Roles (OKLCH + Hex)
+3. Typography Rules
+4. Component Stylings
+5. Layout Principles
+6. Depth & Elevation
+7. Do's and Don'ts
+8. Responsive Behavior
+9. Agent Prompt Guide
+
+*Reference MIT presets (`DESIGN.md`, `tokens.css`, dual Tailwind v3/v4 configs) and interactive SIL OFL 1.1 variable font previewer: https://github.com/buckrosen/antislop-kit (Live Studio: https://buckrosen.github.io/antislop-kit/)*
