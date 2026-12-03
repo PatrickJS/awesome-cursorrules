@@ -1,6 +1,6 @@
 ---
 description: Enforce distinctive, non-Inter studio typography, 5-token OKLCH palettes, and 9-section DESIGN.md discipline across AI-built web apps
-globs: **/*.{tsx,jsx,ts,js,css,html,vue,svelte,astro}
+globs: **/*.tsx, **/*.jsx, **/*.ts, **/*.js, **/*.css, **/*.html, **/*.vue, **/*.svelte, **/*.astro
 alwaysApply: false
 ---
 
