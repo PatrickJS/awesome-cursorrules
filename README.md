@@ -67,6 +67,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### Frontend Frameworks and Libraries
 
+- [Shopify OS 2.0 Liquid (GMC Schema, EU EAA / WCAG 2.2 & Mobile LCP)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/shopify-liquid-os2-wcag-gmc.mdc) - Shopify OS 2.0 Liquid, Google Merchant Center JSON-LD, EU EAA / WCAG 2.2 accessibility, and Mobile Hero LCP rules.
 - [Angular (Novo Elements)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/angular-novo-elements-cursorrules-prompt-file.mdc) - Angular development with Novo Elements UI library.
 - [Angular (TypeScript)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/angular-typescript-cursorrules-prompt-file.mdc) - Angular development with TypeScript integration.
 - [Astro (TypeScript)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/astro-typescript-cursorrules-prompt-file.mdc) - Astro development with TypeScript integration.

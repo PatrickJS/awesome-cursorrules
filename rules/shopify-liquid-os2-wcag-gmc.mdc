@@ -1,0 +1,28 @@
+---
+description: Shopify OS 2.0 Liquid, Google Merchant Center JSON-LD, EU EAA / WCAG 2.2 accessibility, and Mobile Hero LCP performance standards
+globs: "**/*.liquid, assets/**/*.css, assets/**/*.js, templates/**/*.json, sections/**/*.liquid, snippets/**/*.liquid"
+alwaysApply: false
+---
+
+# Shopify OS 2.0 Liquid, GMC Schema, EU EAA / WCAG 2.2 & Mobile LCP Rules
+
+## Google Merchant Center (GMC) & Structured Data
+- Emit exactly one canonical `Product` JSON-LD block per product template; avoid duplicate theme + app schema blocks with conflicting prices or SKUs.
+- Include `MerchantReturnPolicy` matching the product's actual policy (`MerchantReturnNotPermitted` for final-sale items without return window/method; include `merchantReturnDays`, `returnMethod`, and `returnFees` only for finite return windows) plus `OfferShippingDetails` (`shippingRate`, `shippingDestination`, `deliveryTime`) inside `offers`.
+- Keep `price`, `priceCurrency`, and `availability` strictly synchronized with `product.selected_or_first_available_variant`.
+
+## EU European Accessibility Act (EAA) & WCAG 2.2 AA
+- Never set `user-scalable=no` or `maximum-scale=1` on `<meta name="viewport">`.
+- Every icon-only `<button>` or `<a>` (cart, search, close drawer, social links, carousel arrows) must include a descriptive `aria-label` or visually hidden text.
+- Every `<form>` input must have an associated `<label for="...">` or `aria-label`; never rely on `placeholder` alone.
+- Provide visible `:focus-visible` outlines (`>= 2px solid` with `>= 3:1` contrast) and never set `outline: none` without a replacement focus indicator.
+- Maintain `>= 4.5:1` contrast for normal text and `>= 3:1` for large text and UI controls; keep interactive tap targets at least `24x24px` (prefer `44x44px` on mobile).
+
+## Mobile Hero LCP & Performance
+- Never apply `loading="lazy"` to the above-the-fold hero image or primary product gallery image; set `loading="eager"` and `fetchpriority="high"` with explicit `width` and `height` attributes.
+- Avoid render-blocking third-party scripts in `<head>`; use `defer`.
+- Make mobile layouts reflow at 320 CSS px without horizontal scrolling (WCAG 2.2 SC 1.4.10 Reflow); do not rely on `overflow-x: clip` on `html` or `body` to hide overflowing content.
+
+## Related Open-Source Tooling
+- Multi-harness rule converter (`.mdc` <-> `CLAUDE.md` / `AGENTS.md` / `.windsurfrules`): https://github.com/matiascorrea2024-star/ai-agent-rules-converter
+- Local zero-dependency Shopify GMC / EAA / LCP MCP auditor: https://github.com/matiascorrea2024-star/lumastudio-mcp-suite
