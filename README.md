@@ -190,6 +190,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [React (Styled Components)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/react-styled-components-cursorrules-prompt-file.mdc) - React development with Styled Components integration.
 - [React (Chakra UI)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/react-chakra-ui-cursorrules-prompt-file.mdc) - React development with Chakra UI integration.
 - [RTL / Right-to-Left (i18n, Tailwind, React Native)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/rtl-right-to-left-i18n-cursorrules-prompt-file.mdc) - RTL development with logical CSS properties, Tailwind logical classes, bidirectional text, and automated auditing via rtlify-ai.
+- [Anti-Slop Design System](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/anti-slop-design-system.mdc) - Enforces distinctive non-Inter display/body typography pairings, 5-token OKLCH palettes, hairline elevation, and 9-section `DESIGN.md` discipline across web apps.
 - [Toss-Style Design System](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/toss-style-design-system.mdc) - Disciplined product UI with restrained color, grayscale hierarchy, typography, cards, metrics, dark mode, and accessibility.
 
 ### State Management
