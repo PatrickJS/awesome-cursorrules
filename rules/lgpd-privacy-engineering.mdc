@@ -8,13 +8,44 @@ alwaysApply: false
 
 A modular Agent Skills toolkit compatible with **Claude Code**, **Codex**, **Cursor**, **Gemini CLI**, and **OpenCode**, designed for LGPD and ECA Digital compliance.
 
-## Features
-- Automated LGPD compliance audits
-- Consent ledger management
-- DSAR (Data Subject Access Request) endpoints
-- LINDDUN threat modeling
-- Privacy Impact Assessment (RIPD/DPIA)
-- Audit log generation
+## Guidelines
+
+### LGPD compliance audit
+- Inventory every field that holds personal data (name, CPF, email, phone, location, IP, device IDs) and mark sensitive data (health, biometrics, religion, political views) under LGPD Art. 5 and Art. 11.
+- For each processing activity, require a legal basis from LGPD Art. 7 (or Art. 11 for sensitive data) and a stated purpose. Flag collection without either.
+- Apply data minimization: flag fields that are collected but never used, and flag missing retention or deletion rules.
+- Flag personal data in logs, error messages, URLs, analytics payloads and unencrypted storage.
+- Report findings by file, with severity and a suggested fix.
+
+### Consent ledger
+- Store consent as append-only records: subject ID, purpose, legal text version, timestamp, channel, and granted or revoked status.
+- Never overwrite a record. Revocation is a new record, and it must be as easy as granting.
+- Use one consent per purpose, with no pre-checked boxes and no bundled purposes.
+- Check the latest ledger state before each processing step that depends on consent.
+
+### DSAR endpoints (LGPD Art. 18)
+- Provide endpoints for confirmation of processing, access, correction, anonymization or deletion, portability, sharing information, and consent revocation.
+- Verify the requester's identity before returning any data.
+- Track each request with a due date (15 days for the full access declaration) and a status.
+- Return data in a structured, machine-readable format, and write every request to the audit log.
+
+### ECA Digital (minors)
+- Treat users under 18 as a protected group. Require age verification proportionate to the risk and verifiable parental consent where needed.
+- Default to the most protective settings for minors. Do not use their data for profiling or targeted advertising.
+
+### LINDDUN threat modeling
+- Draw the data flow diagram first (entities, processes, data stores, flows).
+- For each element, check the LINDDUN categories: Linking, Identifying, Non-repudiation, Detecting, Data disclosure, Unawareness, Non-compliance.
+- Record each threat with its likelihood, impact and mitigation.
+
+### Privacy Impact Assessment (RIPD/DPIA)
+- Write one when processing is high risk: sensitive data, minors, large scale, or new technology.
+- Include a description of the processing, necessity and proportionality, risks to data subjects, and the measures taken, as in ANPD guidance.
+
+### Audit logs
+- Log who accessed or changed personal data, what was done, when, and under which legal basis.
+- Do not put the personal data values themselves in the logs; use subject IDs or hashes.
+- Keep logs tamper-evident, access-controlled and retained for a defined period.
 
 ## Source
 https://github.com/goul4rt/lgpd-skills
