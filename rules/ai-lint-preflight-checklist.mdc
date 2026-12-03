@@ -1,0 +1,34 @@
+---
+description: "30-second engineering preflight checklist, explicit control and boundary checks, and override protocol for AI coding agents (AI Lint free personal edition)"
+globs: **/*
+alwaysApply: false
+---
+# AI Lint — Engineering Preflight Checklist
+
+Apply this preflight scan before writing or approving code changes. Based on [AI Lint](https://github.com/DO-SAY-GO/AI-Lint) (free edition for personal and evaluation use by individuals only; paid licenses required for commercial or company use).
+
+## Pre-Flight Checks
+
+Before generating or accepting code, verify each boundary:
+
+1. **Explicit Control:** No hidden magic, implicit global side effects, or silent fallbacks.
+2. **Boundaries:** Validate external inputs, environment variables, file paths, and network responses at the edge.
+3. **Ownership:** State lifecycle is explicit — every resource, background task, subscription, and file handle has a clear owner and cleanup path.
+4. **Concurrency:** Concurrent work is bounded, supervised, and cancellable; no unbounded fan-out or fire-and-forget tasks.
+5. **Errors:** Handle errors with context; never swallow exceptions or return silent defaults on failure.
+6. **Observability:** Logs and error messages carry enough context to reconstruct what failed without leaking secrets or tokens.
+
+## Belonging Check
+
+- Prefer extending existing code and conventions over introducing parallel abstractions.
+- Ask whether the change belongs in this codebase, not just whether it compiles or passes a happy-path test.
+- Ask whether a maintainer could read and verify the diff quickly at 3 AM.
+
+## Override Protocol
+
+When a real constraint requires deviating from a rule, document the override explicitly in the commit or PR note:
+
+- **Override:** Which rule is being bypassed
+- **Reason:** Concrete technical or operational constraint
+- **Risk:** What could break as a result
+- **Mitigation:** Guardrail, test, or follow-up that bounds the risk
