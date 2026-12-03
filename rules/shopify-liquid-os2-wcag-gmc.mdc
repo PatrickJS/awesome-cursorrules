@@ -8,7 +8,7 @@ alwaysApply: false
 
 ## Google Merchant Center (GMC) & Structured Data
 - Emit exactly one canonical `Product` JSON-LD block per product template; avoid duplicate theme + app schema blocks with conflicting prices or SKUs.
-- Include `MerchantReturnPolicy` (`applicableCountry`, `returnPolicyCategory`, `merchantReturnDays`, `returnMethod`, `returnFees`) and `OfferShippingDetails` (`shippingRate`, `shippingDestination`, `deliveryTime`) inside `offers`.
+- Include `MerchantReturnPolicy` matching the product's actual policy (`MerchantReturnNotPermitted` for final-sale items without return window/method; include `merchantReturnDays`, `returnMethod`, and `returnFees` only for finite return windows) plus `OfferShippingDetails` (`shippingRate`, `shippingDestination`, `deliveryTime`) inside `offers`.
 - Keep `price`, `priceCurrency`, and `availability` strictly synchronized with `product.selected_or_first_available_variant`.
 
 ## EU European Accessibility Act (EAA) & WCAG 2.2 AA
@@ -20,7 +20,8 @@ alwaysApply: false
 
 ## Mobile Hero LCP & Performance
 - Never apply `loading="lazy"` to the above-the-fold hero image or primary product gallery image; set `loading="eager"` and `fetchpriority="high"` with explicit `width` and `height` attributes.
-- Avoid render-blocking third-party scripts in `<head>`; use `defer` and keep mobile layout free of horizontal overflow (`overflow-x: clip` on `html, body`).
+- Avoid render-blocking third-party scripts in `<head>`; use `defer`.
+- Make mobile layouts reflow at 320 CSS px without horizontal scrolling (WCAG 2.2 SC 1.4.10 Reflow); do not rely on `overflow-x: clip` on `html` or `body` to hide overflowing content.
 
 ## Related Open-Source Tooling
 - Multi-harness rule converter (`.mdc` <-> `CLAUDE.md` / `AGENTS.md` / `.windsurfrules`): https://github.com/matiascorrea2024-star/ai-agent-rules-converter
