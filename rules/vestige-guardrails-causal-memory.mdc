@@ -1,0 +1,27 @@
+---
+description: Pre-execution safety guardrails, causal root-cause tracing, and code-anchored architectural recall across coding-agent sessions with Vestige.
+globs: **/*
+alwaysApply: false
+---
+
+# Vestige Deterministic Guardrails and Causal Memory
+
+Use Vestige's six local MCP tools (`session`, `remember`, `recall`, `causal_walk`, `curate`, `precedent`) alongside native pre-execution hooks to keep repository edits verifiable and prevent destructive mistakes across sessions.
+
+## Session Boot and Pre-Edit Checks
+
+- Start every task or session by invoking `session(action="start")` so pinned project directives, active plans, and repository invariants load into context before making edits.
+- Before changing code protected by an earlier bug fix or regression note, run `causal_walk(action="fence", ...)` or `recall(handle=...)` to inspect why those lines exist.
+- Resolve memories by exact handle, unique ID prefix, file path, or exact tag rather than relying on loose prose summaries across chat resets.
+
+## Failure Recovery Without Blind Edits
+
+- When a test fails, a build breaks, or an unexpected regression appears, stop trial-and-error edits immediately.
+- Trace the failure backward from the failing test, symbol, or error handle with `causal_walk` to inspect prior tool calls, git commits, and recorded lessons.
+- Inspect blocked actions cleanly via `precedent(query="stops")` and propose a compliant alternative rather than circumventing safety checks.
+
+## Anchoring Verified Decisions and Changes
+
+- When completing a non-trivial fix or architectural decision, record a structured note via `remember(action="save", ...)` containing exact `files`, `repo_path`, line ranges, and causal links to prior failures.
+- When a new change retires or replaces an older assumption, call `curate` to supersede or demote the outdated record so future agents never converge on stale guidance.
+- Keep commits verifiable by scanning staged configurations with `precedent(query="scan_secrets")` and preserving existing comments and invariants outside the scoped diff.
