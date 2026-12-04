@@ -1,0 +1,25 @@
+---
+description: Production 3D game asset pipeline rules for GLB/glTF 2.0, Three.js, Godot 4, Unity, Unreal Engine 5, Draco compression, and Mixamo animations
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.gd", "**/*.cs", "**/*.py"]
+alwaysApply: false
+---
+
+# 3D Game Assets & GLB Pipeline Rules
+
+## Coordinate System & Scale
+- Normalize exported glTF 2.0 / GLB assets to 1 unit = 1 meter, Y-up, facing +Z, with the pivot snapped to the bottom center (`y = 0`) so characters and props stand cleanly on floors without offset hacks.
+- Apply all object transforms (location, rotation, scale) before exporting from Blender or any DCC tool.
+- For Unreal Engine 5 (`Z-up`, centimeters), let the glTF importer convert scale and axis once rather than adding manual root rotations in Blueprints.
+
+## Compression & Web Performance (Three.js / Babylon.js)
+- Target under 100K triangles and WebP/KTX2 textures for real-time web viewports and mobile GPUs; reserve 200K+ meshes for hero inspection shots.
+- When serving Draco-compressed GLB files in Three.js, always configure a self-hosted `DRACOLoader` decoder path and dispose geometries, materials, and textures on unmount to prevent WebGL context loss.
+- Keep draw calls low by merging static material slots and baking PBR maps (`baseColor`, `metallicRoughness`, `normal`) into embedded binary `.glb` files.
+
+## Rigged Characters & Mixamo Animations
+- Strip duplicate meshes when combining multiple Mixamo FBX animation clips onto a single skinned skeleton; export one `.glb` with named `AnimationClip` tracks (`Idle`, `Walk`, `Run`) so `AnimationMixer` or Godot `AnimationPlayer` can crossfade without re-loading geometry.
+- Keep bone names consistent across clips and verify root motion vs in-place settings before retargeting.
+
+## Tooling & MCP Integration
+- Validate triangle counts, texture dimensions, bounding boxes, and animation tracks before committing binary assets (e.g. via local browser converters/inspectors at https://almighty.you/tools or the keyless remote 3D pipeline MCP server at `https://almighty.you/api/mcp` / `founden-bot/almighty-3d-mcp`).
+- Never silently commit multi-ten-megabyte uncompressed `.glb` or `.fbx` blobs into Git without running geometry/texture compression first.
