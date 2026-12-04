@@ -1,0 +1,66 @@
+---
+description: Persistent cross-session memory and AST code intelligence workflow for Cursor using Memoreal MCP
+globs: **/*
+alwaysApply: false
+---
+
+# Memoreal MCP Persistent Memory and AST Code Intelligence
+
+Use this rule when working in a repository configured with the Memoreal MCP server (`@kolivri/memoreal-mcp`) so Cursor preserves architectural context across sessions and uses AST-backed symbol navigation instead of repetitive full-repo scans.
+
+## Setup Note
+
+Configure Memoreal as a local stdio MCP server in `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "memoreal": {
+      "command": "npx",
+      "args": ["-y", "@kolivri/memoreal-mcp"]
+    }
+  }
+}
+```
+
+You can also initialize Cursor configuration with `npx -y @kolivri/memoreal-mcp setup`.
+
+## Namespace Convention
+
+- Derive one consistent namespace per repository from the canonical project manifest or root directory name.
+- Strip git worktree path segments (such as `/.worktrees/*` or `/.cursor/worktrees/*`) so worktrees share the same project memory.
+- Never reuse `"default"` across unrelated projects.
+
+## Session Start Workflow
+
+1. Call `build_context` (passing the project `namespace`, a focused task `query`, and `token_budget: 4096`) alongside `health` before reading source files.
+2. If `memories_used === 0` or the repository is not indexed yet, read the core project documentation (such as `README.md` and architecture guides) plus key entry files, then run `bootstrap_project` to index project guidance and top-level symbols.
+3. Prefer `recall_memories` to look up prior architectural decisions, known pitfalls, or naming rules before re-deriving them from scratch.
+
+## AST Code Exploration Before Bulk Greps
+
+Before running broad grep sweeps or reading many unrelated files, use indexed code intelligence tools:
+
+- **Locate and understand symbols**: Use `search_code`, `explain_code`, and `find_file` to pinpoint definitions and related tests.
+- **Inspect structure coarse-to-fine**: Use `navigate` and `get_hierarchy` to inspect directories, files, and symbol containment trees.
+- **Assess blast radius before editing**: Call `find_references`, `call_tree`, and `impact` before changing or renaming any shared function, type, or module.
+- **Check quality and regressions**: Use `implementors`, `dead_code`, `test_gaps`, `diff_risk`, and `root_cause` when planning refactors or diagnosing stack traces.
+
+## Capturing Decisions and Corrections
+
+- When the user clarifies constraints, corrects an assumption, or approves an architectural rule, call `encode_memory` with `type: "semantic"` and high salience (for example `0.9`).
+- When writing multi-step plans, specifications, or design decisions, call `batch_encode` with salience `>= 0.8`.
+- Search existing memories with `recall_memories` before encoding so you do not create duplicate entries.
+
+## Session Wrap-Up and Memory Hygiene
+
+1. Record durable outcomes, verified root causes, and architectural changes discovered during the session.
+2. Send `feedback` (`useful: true` or `false`) on recalled memories so retrieval quality improves over time.
+3. Run `consolidate` for the project namespace at wrap-up to merge duplicates and promote recurring high-salience facts.
+4. Remove outdated or invalidated entries with `forget_memory` or `delete_by_context`.
+
+## Privacy and Safety Boundaries
+
+- Never store passwords, private certificates, auth tokens, or personal user records in memory entries.
+- Keep memory queries and code indexing strictly scoped to the active repository.
+- Ask the user before indexing external directories or sharing project context outside the configured workspace.
