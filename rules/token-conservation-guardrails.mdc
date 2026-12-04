@@ -1,0 +1,33 @@
+---
+description: "Token and quota conservation guardrails for budget-sensitive and weekly-limited Cursor workflows."
+globs: "**/*"
+alwaysApply: true
+---
+
+# Token & Quota Conservation Guardrails
+
+Enforce strict token and quota conservation rules for budget-sensitive and weekly-quota IDE workflows without sacrificing code reliability.
+
+Source: [save-my-token](https://github.com/diamondlee2015-cmd/save-my-token) (MIT)
+
+## Core Execution Rules
+
+1. **Task-Boundary & Cache-Aware Sessions**
+   - Execute one distinct feature, module, or bug fix per session.
+   - Do not reset mid-task on rigid turn counts (preserve Prompt Caching hits); reset immediately upon milestone completion or when context exceeds ~30K tokens.
+
+2. **Lean Context & Global Rules Cap (300-500 Tokens)**
+   - Keep global rule files strictly under 300-500 tokens; isolate module-specific gotchas into sub-files loaded on demand.
+   - Read and modify strictly files referenced via `@` or named in the prompt. Never run blind workspace `grep` scans or read lockfiles, `node_modules`, or build outputs (`dist`, `.next`).
+
+3. **Static Checks First & Manual Test Execution**
+   - Run lightweight static checks (`tsc`, `eslint`, linters) before heavy runtime tests to catch syntax/type errors at zero token cost.
+   - Never run automated red-green test loops or dev servers; instruct the user to run tests locally and paste only the 5-10 core error lines. Cap fix retries at 2 attempts before stopping for confirmation.
+
+4. **Anchor-Based Search/Replace & Minimal Output**
+   - Output concise Search-and-Replace blocks with 2-3 lines of exact surrounding anchor code instead of line-numbered unified diffs (prevents line-count mismatch retries) or full files.
+   - Eliminate greetings, filler, and post-task summaries.
+
+5. **Low Reasoning Depth & Cross-Tool Offloading Threshold**
+   - Default to `Low` thinking effort for routine CRUD and UI edits; escalate to `Medium` only for complex multi-file debugging. Keep total context well below 200K tokens.
+   - Offload architecture design or >100-line batch refactoring to external chat/cheap APIs; keep quick (<10 min) edits inside one IDE session to avoid context-switching friction.
