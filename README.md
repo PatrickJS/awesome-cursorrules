@@ -178,6 +178,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [GameMaker GML](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/gamemaker-gml.mdc) - GameMaker Language projects, objects, events, rooms, data structures, and performance-minded gameplay code.
 - [Graphical Apps Development](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/graphical-apps-development-cursorrules-prompt-file.mdc) - Interactive visual application development.
 - [Unity (C#)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/unity-cursor-ai-c-cursorrules-prompt-file.mdc) - Unity development with C# integration.
+- [3D Game Assets & GLB Pipeline (Three.js / Godot / Unity)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/threejs-godot-glb-3d-assets.mdc) - GLB/glTF 2.0 scale, Draco compression, Mixamo animation merging, and engine import rules.
 
 ### CSS and Styling
 
