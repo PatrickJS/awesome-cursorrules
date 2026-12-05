@@ -9,7 +9,8 @@ Prerequisite: Connect Tivrin MCP Before Calling Tools
 
 -   Installing this rule alone does not register an MCP server in Cursor. Connect the zero-auth public Tivrin MCP server (`https://tivrin.com/mcp/public`) in `.cursor/mcp.json` first — see the 1-minute setup guide at `https://tivrin.com/connector` or ready-to-copy configs in `https://github.com/Tivrin/tivrin-claude-cursor-skills`.
 -   Public Zero-Auth MCP Server (`https://tivrin.com/mcp/public`): exposes `search_jobs`, `get_job`, `list_fields`, `salary_for_role`, and `get_market_salary_guide`.
--   Signed-In Personal MCP Connector (`https://tivrin.com/mcp`, OAuth 2.1) or zero-sign-in web tools (`https://tivrin.com/tools/jd-match`): use for personalized ATS resume-vs-JD scoring and saved applications.
+-   Signed-In Personal MCP Connector (`https://tivrin.com/mcp`, OAuth 2.1): use for personalized profile matching, ATS resume-vs-JD scoring, and saved applications.
+-   Zero-Sign-In Web Tools (`https://tivrin.com/tools/jd-match`): use for instant anonymous ATS resume-vs-JD scoring without storing a profile or saved applications.
 -   Public OpenAPI 3.1 Specification: `https://tivrin.com/openapi.json` and live JSON feed `GET https://tivrin.com/api/widget/jobs?topic=tech&limit=10`.
 
 Workflow Guidelines
