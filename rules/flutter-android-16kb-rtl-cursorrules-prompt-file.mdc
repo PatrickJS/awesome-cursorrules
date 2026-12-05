@@ -1,0 +1,22 @@
+---
+description: Enforce Google Play Android 16KB ELF64 native alignment and bidirectional Arabic/RTL layout safety in Flutter and Dart apps
+globs: **/*.dart, **/build.gradle*, **/CMakeLists.txt
+alwaysApply: false
+---
+
+# Flutter Android 16KB Page Size & Bidirectional RTL Rules
+
+## 1. Google Play 16KB Native Memory Page Alignment (Android 15+)
+- Ensure all bundled `arm64-v8a` and `x86_64` shared libraries (`.so`) inside `.aab` and `.apk` builds have `PT_LOAD` ELF64 segments aligned to at least `16384` bytes (`p_align >= 0x4000`).
+- Target Android NDK r28+ (which defaults to 16KB alignment) or pass `-Wl,-z,max-page-size=16384` explicitly in CMake / Gradle native linker flags.
+- Before release builds, inspect transitive native plugin binaries inside unpacked `.aab`/`.apk` archives to confirm no legacy 4KB-aligned `.so` binary causes Play Console rejection.
+
+## 2. Bidirectional RTL & LTR Layout Safety
+- Always prefer directional layout primitives over physical left/right coordinates in multilingual UIs:
+  - Use `EdgeInsetsDirectional` instead of `EdgeInsets.only(left: ..., right: ...)`.
+  - Use `AlignmentDirectional` instead of `Alignment.centerLeft` / `Alignment.centerRight`.
+  - Use `BorderRadiusDirectional` and `PositionedDirectional` for asymmetric cards and badges.
+- Wrap structured LTR tokens (ISO-8601 timestamps, phone numbers, tax/VAT identifiers, UUIDs, currency codes, and semantic version strings) in explicit `Directionality(textDirection: TextDirection.ltr, ...)` or Unicode LTR isolates (`\u2066...\u2069`) so the Unicode BiDi algorithm never reorders hyphens, colons, or leading signs inside RTL paragraphs.
+
+## 3. Financial & Numeric Precision in Mobile Forms
+- Never compute currency, tax, or invoice totals with IEEE-754 `double`. Use `BigInt` minor units (cents, halalas, piastres, fils) or fixed-point decimal arithmetic with explicit half-up rounding.
