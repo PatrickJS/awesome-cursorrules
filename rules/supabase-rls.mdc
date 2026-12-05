@@ -1,6 +1,6 @@
 ---
-description: "Safe Supabase defaults: row level security on every table, owner-scoped policies, per-table grants, security_invoker views, private storage, no service_role key in client code
-globs: ["supabase/**/*.sql", "**/*.sql", "**/*.ts", "**/*.tsx"]
+description: "Safe Supabase defaults: row level security on every table, owner-scoped policies, per-table grants, security_invoker views, private storage, no service_role key in client code"
+globs: ["**/*.sql", "**/*.ts", "**/*.tsx"]
 alwaysApply: false
 ---
 # Supabase security rules (PatchLabs)
