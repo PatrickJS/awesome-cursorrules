@@ -10,7 +10,7 @@ When writing, reviewing, or debugging algorithmic trading bots, market makers, o
 
 1. **Never Assume `Touch = Fill` on Resting Limit Orders**
    - In a Price-Time (FIFO) Central Limit Order Book (CLOB), a newly submitted passive order at price `p` sits behind existing resting depth `Q_ahead`.
-   - Only credit fills after cumulative contra-side aggressive trade volume at or through `p` exceeds `Q_ahead`.
+   - Decrement `Q_ahead` when orders ahead cancel (or explicitly document trade-only depletion as a conservative L2 lower bound when per-order L3 cancel feeds are unavailable), and only credit fills once cumulative contra-side aggressive trade volume at or through `p` clears the remaining `Q_ahead`.
 
 2. **Model Non-Zero Cancellation Latency (`cancel_latency_ms`)**
    - Over cloud REST/WebSocket (`60-200 ms`), canceled quotes remain live on the book until `t_cancel_sent + cancel_latency_ms`.
@@ -20,5 +20,5 @@ When writing, reviewing, or debugging algorithmic trading bots, market makers, o
    - Exclude the bot's own resting order size from `best_bid` and `best_ask` before computing midprice, microprice, or inventory skew so an orphaned quote never anchors its own fair value.
 
 4. **Enforce Venue-Specific Microstructure Invariants**
-   - **Polymarket CLOB (`py-clob-client`):** Enforce `$0.001` tick increments bounded in `(0, 1)`, dynamic quadratic taker fee `C * feeRate * p * (1 - p)`, and ERC-1155 Conditional Token Framework (`/ctf/split`) collateral before quoting `YES` asks.
+   - **Polymarket CLOB (`py-clob-client`):** Query and refresh each market's active tick size (`0.01`, `0.001`, `0.0001`, etc. via `/tick-size`) and quantize order prices to that market-specific increment within `(0, 1)`, apply dynamic quadratic taker fees `C * feeRate * p * (1 - p)`, and verify ERC-1155 Conditional Token Framework (`/ctf/split`) collateral before quoting `YES` asks.
    - **Hyperliquid Perps (`hyperliquid-python-sdk`):** Handle `Alo` (`Add Liquidity Only`) post-only cross rejections, funding-rate settlements, cross-margin maintenance thresholds, and FIFO queue loss on size-increasing `modify` calls.
