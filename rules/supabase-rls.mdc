@@ -1,0 +1,66 @@
+---
+description: "Safe Supabase defaults: row level security on every table, owner-scoped policies, per-table grants, security_invoker views, private storage, no service_role key in client code"
+globs: ["**/*.sql", "**/*.ts", "**/*.tsx"]
+alwaysApply: false
+---
+# Supabase security rules (PatchLabs)
+
+Source: https://github.com/manra399/supabase-rules-for-ai (MIT). Keep this block as it is; update it from the repo.
+
+Follow these rules whenever you write or change Supabase SQL (migrations, policies, functions, views, storage) or client code that talks to Supabase. The browser ships the public anon key, so the database rules are the only thing between a stranger and the data. Check every table against three people: a logged-out stranger, a second signed-in user, and the owner.
+
+### Tables and policies
+1. Every table in an exposed schema (`public`, plus any schema added to the Data API) gets `alter table ... enable row level security;` in the same migration that creates it. If the app must never reach a table, put it in a schema the API doesn't expose (for example `private`) instead of leaving RLS off. (PL-008)
+2. One policy per operation (`for select`, `for insert`, `for update`, `for delete`), each with an explicit role: `to authenticated`, or `to anon` only for data logged-out visitors really need.
+3. Rows belong to someone through a column like `user_id uuid not null default auth.uid() references auth.users (id) on delete cascade`. Policies compare it to `(select auth.uid())`:
+   ```sql
+   create policy "notes: owner reads" on public.notes
+     for select to authenticated using ((select auth.uid()) = user_id);
+   create policy "notes: owner inserts" on public.notes
+     for insert to authenticated with check ((select auth.uid()) = user_id);
+   create policy "notes: owner updates" on public.notes
+     for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+   create policy "notes: owner deletes" on public.notes
+     for delete to authenticated using ((select auth.uid()) = user_id);
+   ```
+4. Every UPDATE policy has both `using` and `with check`, so nobody can move a row to another owner. (PL-004)
+5. Never `using (true)` or `with check (true)` on a table with personal data (names, emails, phones, addresses, dates of birth, messages, orders, payments, files) or on any insert, update or delete policy. `using (true)` is only for data you would publish on your home page, select only, with a comment saying it is public on purpose. (PL-001, PL-005)
+6. Signed in is not the same as allowed. `auth.role() = 'authenticated'`, `auth.uid() is not null` or `to authenticated using (true)` lets anyone who signs up read every row. Scope to the owner or to a membership. (PL-002)
+7. If other users must see part of a row (a display name, an avatar), put those columns in a separate table or grant select on just those columns. Never open the whole table to read one column.
+8. Teams: check membership through a `security definer` helper with `set search_path = ''`. Users must not be able to insert their own membership row or change its team id; adding members goes through an invite or an admin check. (PL-038)
+9. Roles: never decide access from `auth.jwt() -> 'user_metadata'`, because users can edit it themselves. Use `app_metadata` (set only by the server) or a roles table users cannot write. Users must not be able to update their own `role` or `is_admin` column. (PL-019, PL-013)
+10. RLS on with no policies blocks everyone. That is right for server-only tables; say so in a comment. (PL-003)
+
+### Grants (Supabase changed the default in 2026)
+11. Since 30 October 2026, new tables in `public` get no grants for `anon` or `authenticated` on existing Supabase projects (new projects since 30 May 2026). In the same migration: enable RLS, grant only the privileges each role needs on that one table, and add the policies.
+    ```sql
+    grant select, insert, update, delete on public.notes to authenticated;
+    ```
+12. Never `grant ... on all tables in schema ...` to `anon` or `authenticated`, never `alter default privileges ... grant` to them, and never grant to `anon` on a table without RLS. If you hit error 42501 (permission denied for table), add the grant for that one table and tell the user which role and privilege you added.
+13. Forms that logged-out visitors submit (contact, waitlist): grant `insert` on the needed columns only, no `select`, and don't chain `.select()` after the insert.
+
+### Views, functions and AI search
+14. Views in exposed schemas: `create view ... with (security_invoker = true) as ...`, otherwise the view runs as its owner and skips RLS. Don't expose materialized views to `anon` or `authenticated`. (PL-014)
+15. Prefer `security invoker` functions. If a function must be `security definer`: `set search_path = ''`, schema-qualify every name, filter by `(select auth.uid())` inside the body (never trust a user id passed as a parameter), then `revoke execute on function ... from public, anon;` and grant only to the role that needs it. (PL-006)
+16. Vector search functions (`match_documents` and similar) over per-user rows: security invoker, or filter by `(select auth.uid())` inside the body. (PL-041)
+
+### Storage
+17. Buckets are private (`public = false`) unless every file in them is meant for anyone, like product images. Serve private files with `createSignedUrl`. (PL-007)
+18. Policies on `storage.objects` check the bucket and the user's own folder, one per operation, `to authenticated`; uploads use the path `${user.id}/...`. Never a policy that checks only `bucket_id`. (PL-015)
+    ```sql
+    create policy "documents: owner reads own folder" on storage.objects
+      for select to authenticated
+      using (bucket_id = 'documents' and (storage.foldername(name))[1] = (select auth.uid())::text);
+    ```
+
+### Keys, server code and realtime
+19. The `service_role` key and `sb_secret_...` keys bypass RLS. Never put them in browser code, in a `VITE_`, `NEXT_PUBLIC_` or `EXPO_PUBLIC_` variable, or in a committed `.env`. Only the anon / publishable key goes in client code; secret keys stay in Edge Functions or server code, read from the environment. (PL-010)
+20. Edge Functions that use the service role key verify the caller's JWT and take the user id from it, never from the request body. (PL-017, PL-022)
+21. Realtime sends a row to a subscriber only if that user's select policies allow it, so fix the select policy before adding a table to the `supabase_realtime` publication. Client-side filters are not security. (PL-016)
+
+### Errors and finishing
+22. Never fix an RLS or permission error by disabling RLS, adding `using (true)`, granting on all tables, or using the service role key in the client. Find which role and operation is missing a grant or policy and add exactly that.
+23. Write changes as a new migration; don't edit migrations that have already run.
+24. After any database change, list each table you touched and say what a logged-out stranger, a second signed-in user and the owner can select, insert, update and delete. If a table with personal data doesn't come out as "stranger: nothing, second user: nothing of mine", fix it before you finish.
+
+Finding IDs (PL-xxx) link to https://patchlabs.dev/findings/pl-008 and so on. Free check for your own repo: https://patchlabs.dev/tools/rls-check
