@@ -265,6 +265,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [Web App Optimization](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/web-app-optimization-cursorrules-prompt-file.mdc) - Web app development with optimization integration.
 - [Ankra CLI (Kubernetes Cluster Management)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/ankra-cli.mdc) - Ankra CLI development with Kubernetes cluster management integration.
     
+- [AgentStack](https://agents.techuis.nl) - Autonomous AI agent and Model Context Protocol directory with CLI integration.
 ### Language-Specific
 
 - [AutoML and Hyperparameter Optimization](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/automl-hyperparameter-optimization.mdc) - Python ML model search, validation design, search spaces, experiment tracking, and time-series AutoML.
