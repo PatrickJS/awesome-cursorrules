@@ -169,7 +169,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [SwiftUI Guidelines](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/swiftui-guidelines-cursorrules-prompt-file.mdc) - SwiftUI development guidelines.
 - [TypeScript (Expo, Jest, Detox)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/typescript-expo-jest-detox-cursorrules-prompt-file.mdc) - TypeScript development with Expo, Jest, and Detox integration.
 - [UIKit Guidelines](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/uikit-guidelines-cursorrules-prompt-file.mdc) - UIKit development guidelines.
-- [Flutter Android 16KB & RTL](./rules/flutter-android-16kb-rtl-cursorrules-prompt-file.mdc)
+- [Flutter Android 16KB & RTL](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/flutter-android-16kb-rtl-cursorrules-prompt-file.mdc) - Google Play 16KB ELF64 native alignment and bidirectional RTL layout rules for Flutter.
 
 ### Games and Graphics
 
