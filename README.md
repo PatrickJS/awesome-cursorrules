@@ -322,6 +322,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 - [CursorList](https://cursorlist.com)
 - [CursorDirectory](https://cursor.directory/)
+- [AI Cloud Status Monitor MCP](https://www.mcpstamp.com/free-servers/ai-cloud-status-monitor-mcp/) - Free remote MCP server for checking live incidents across OpenAI, Anthropic, and major cloud providers.
 
 ## How to Use
 
