@@ -322,6 +322,8 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 - [CursorList](https://cursorlist.com)
 - [CursorDirectory](https://cursor.directory/)
+- [kenji skills](https://github.com/kensaurus/skills) — 162 agent skills, 63 commands, 6 subagents, MCP configs for Cursor, Claude Code, Codex, and Gemini. `npx skills add kensaurus/skills`
+- [skills.sh](https://skills.sh) — Agent skills registry CLI
 
 ## How to Use
 
