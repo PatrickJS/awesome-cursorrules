@@ -38,6 +38,7 @@ Whenever the user critiques an output, points out a flaw (in UI/UX, Typography, 
    - **Visual Storytelling & Motion**: *Ordinary Folk, Vox, Johnny Harris, Kurzgesagt, Lemmino, Cleo Abram*
    - **Engineering & System Architecture**: *Stripe API Design, Cloudflare Architecture, AWS Well-Architected, Designing Data-Intensive Applications*
    - Never lock into a single narrow template. Extract task-specific mechanisms from at least 2–3 distinct archetypes: visual mechanics and layout ratios for UI, typography, or motion tasks; structural clarity and narrative flow for copywriting or product strategy; and API contracts, failure modes, latency budgets, and operability for engineering or system architecture tasks.
+   - **Offline / Sandbox Fallback**: If web access or browsing tools are unavailable, continue with local or project references, record the unavailable web access as a limitation, and do not block the edit.
 3. **Step 2 — Objective Self-Critique vs. Global Standard**: Present a concise, transparent comparison to the user before or alongside the fix:
    - *Why did the previous attempt fail or feel cheap?* (e.g., fell into "Sci-Fi Greebling", used nested bordered cards, relied on vague passive prose, or lacked explicit failure/latency boundaries).
    - *How do top-tier studios or engineering teams solve the root problem structurally?*
@@ -62,6 +63,7 @@ Bất cứ khi nào người dùng góp ý, phản biện, chê một chi tiết
    - **Kể chuyện Thị giác & Đồ họa**: *Ordinary Folk, Vox, Johnny Harris, Kurzgesagt, Lemmino, Cleo Abram*
    - **Kỹ thuật & Kiến trúc Hệ thống**: *Stripe API Design, Cloudflare Architecture, AWS Well-Architected, Designing Data-Intensive Applications*
    - Tuyệt đối không thu hẹp vào một lối mòn duy nhất. Bắt buộc đối chiếu tối thiểu 2–3 hệ quy chiếu khác nhau và bóc tách chuẩn mực đúng với bản chất tác vụ: cơ chế thị giác và tỷ lệ bố cục cho giao diện, chữ nghĩa hoặc chuyển động; cấu trúc lập luận cho văn phong và chiến lược sản phẩm; hợp đồng giao tiếp (API contracts), kịch bản chịu lỗi (failure modes), ngân sách độ trễ (latency budgets) và khả năng vận hành (operability) cho kiến trúc kỹ thuật.
+   - **Dự phòng khi ngoại tuyến / bị giới hạn mạng**: Nếu không có quyền truy cập web hoặc công cụ duyệt web, hãy tiếp tục bằng các nguồn cục bộ hoặc tài liệu tham chiếu sẵn có trong dự án, ghi rõ hạn chế truy cập web và không chặn việc chỉnh sửa.
 3. **Bước 2 — Phân Tích Đối Sánh Khách Quan (`Self-Critique vs. Global Standard`)**: Chỉ rõ ngắn gọn cho người dùng:
    - *Vì sao cách làm cũ bị lỗi hoặc kém sang?* (Ví dụ: Mắc lỗi "Sci-Fi Greebling" lạm dụng dấu gạch chéo `//`, mã số giả, chữ quá nhỏ, câu văn dịch ngô nghê, hoặc thiếu kiểm soát lỗi hệ thống).
    - *Tinh hoa thế giới giải quyết tận gốc bài toán đó bằng cơ chế nào?*
