@@ -38,7 +38,7 @@ Whenever the user critiques an output, points out a flaw (in UI/UX, Typography, 
    - **Visual Storytelling & Motion**: *Ordinary Folk, Vox, Johnny Harris, Kurzgesagt, Lemmino, Cleo Abram*
    - **Engineering & System Architecture**: *Stripe API Design, Cloudflare Architecture, AWS Well-Architected, Designing Data-Intensive Applications*
    - Never lock into a single narrow template. Extract task-specific mechanisms from at least 2–3 distinct archetypes: visual mechanics and layout ratios for UI, typography, or motion tasks; structural clarity and narrative flow for copywriting or product strategy; and API contracts, failure modes, latency budgets, and operability for engineering or system architecture tasks.
-   - **Offline / Sandbox Fallback**: If web access or browsing tools are unavailable, continue with local or project references, record the unavailable web access as a limitation, and do not block the edit.
+   - **Offline / Sandbox Fallback**: If web access or browsing tools are unavailable, continue with local or project references, record the unavailable web access as a limitation, and do not block the edit. If no relevant local benchmarks exist either, proceed using available project context and explicitly disclose that external and local benchmarks are missing rather than blocking the edit.
 3. **Step 2 — Objective Self-Critique vs. Global Standard**: Present a concise, transparent comparison to the user before or alongside the fix:
    - *Why did the previous attempt fail or feel cheap?* (e.g., fell into "Sci-Fi Greebling", used nested bordered cards, relied on vague passive prose, or lacked explicit failure/latency boundaries).
    - *How do top-tier studios or engineering teams solve the root problem structurally?*
@@ -46,8 +46,8 @@ Whenever the user critiques an output, points out a flaw (in UI/UX, Typography, 
    - Before delivery, record each selected reference's title, URL, access date, supported mechanism, and the concrete change that applies it.
 
 ### 2. Verification Checklist Before Delivery
-- [ ] Did I search live external benchmarks across at least 2–3 distinct archetypes instead of guessing from memory?
-- [ ] Did I record each selected reference's title, URL, access date, supported mechanism, and concrete applied change?
+- [ ] Did I search live external benchmarks across at least 2–3 distinct archetypes instead of guessing from memory (or, when web access was unavailable, use local/project references or disclose that benchmarks were missing)?
+- [ ] Did I record each selected reference's title, URL or local file path, access date, supported mechanism, and concrete applied change (plus any offline limitation)?
 - [ ] Did I eliminate all decorative filler that does not serve human comprehension or system reliability?
 
 ---
@@ -63,7 +63,7 @@ Bất cứ khi nào người dùng góp ý, phản biện, chê một chi tiết
    - **Kể chuyện Thị giác & Đồ họa**: *Ordinary Folk, Vox, Johnny Harris, Kurzgesagt, Lemmino, Cleo Abram*
    - **Kỹ thuật & Kiến trúc Hệ thống**: *Stripe API Design, Cloudflare Architecture, AWS Well-Architected, Designing Data-Intensive Applications*
    - Tuyệt đối không thu hẹp vào một lối mòn duy nhất. Bắt buộc đối chiếu tối thiểu 2–3 hệ quy chiếu khác nhau và bóc tách chuẩn mực đúng với bản chất tác vụ: cơ chế thị giác và tỷ lệ bố cục cho giao diện, chữ nghĩa hoặc chuyển động; cấu trúc lập luận cho văn phong và chiến lược sản phẩm; hợp đồng giao tiếp (API contracts), kịch bản chịu lỗi (failure modes), ngân sách độ trễ (latency budgets) và khả năng vận hành (operability) cho kiến trúc kỹ thuật.
-   - **Dự phòng khi ngoại tuyến / bị giới hạn mạng**: Nếu không có quyền truy cập web hoặc công cụ duyệt web, hãy tiếp tục bằng các nguồn cục bộ hoặc tài liệu tham chiếu sẵn có trong dự án, ghi rõ hạn chế truy cập web và không chặn việc chỉnh sửa.
+   - **Dự phòng khi ngoại tuyến / bị giới hạn mạng**: Nếu không có quyền truy cập web hoặc công cụ duyệt web, hãy tiếp tục bằng các nguồn cục bộ hoặc tài liệu tham chiếu sẵn có trong dự án, ghi rõ hạn chế truy cập web và không chặn việc chỉnh sửa. Nếu dự án cũng không có tài liệu chuẩn tham chiếu phù hợp, hãy tiếp tục dựa trên ngữ cảnh sẵn có của dự án và ghi nhận rõ việc thiếu nguồn đối chiếu thay vì chặn chỉnh sửa.
 3. **Bước 2 — Phân Tích Đối Sánh Khách Quan (`Self-Critique vs. Global Standard`)**: Chỉ rõ ngắn gọn cho người dùng:
    - *Vì sao cách làm cũ bị lỗi hoặc kém sang?* (Ví dụ: Mắc lỗi "Sci-Fi Greebling" lạm dụng dấu gạch chéo `//`, mã số giả, chữ quá nhỏ, câu văn dịch ngô nghê, hoặc thiếu kiểm soát lỗi hệ thống).
    - *Tinh hoa thế giới giải quyết tận gốc bài toán đó bằng cơ chế nào?*
@@ -71,6 +71,6 @@ Bất cứ khi nào người dùng góp ý, phản biện, chê một chi tiết
    - Trước khi bàn giao, ghi lại tên nguồn, URL, ngày truy cập, cơ chế được nguồn đó hỗ trợ và thay đổi cụ thể đã áp dụng cơ chế đó.
 
 ### 2. Danh Sách Tự Kiểm Tra Trước Khi Bàn Giao
-- [ ] Đã thực sự tra cứu trực tiếp tối thiểu 2–3 hệ quy chiếu chuẩn quốc tế thay vì tự đoán mò bằng trí nhớ tĩnh chưa?
-- [ ] Đã ghi rõ tên nguồn, URL, ngày truy cập, cơ chế thiết kế / kỹ thuật học hỏi và thay đổi cụ thể đã áp dụng chưa?
+- [ ] Đã thực sự tra cứu trực tiếp tối thiểu 2–3 hệ quy chiếu chuẩn quốc tế thay vì tự đoán mò bằng trí nhớ tĩnh (hoặc dùng nguồn cục bộ/dự án và ghi rõ hạn chế nếu không có mạng) chưa?
+- [ ] Đã ghi rõ tên nguồn, URL hoặc đường dẫn tệp cục bộ, ngày truy cập, cơ chế thiết kế / kỹ thuật học hỏi và thay đổi cụ thể đã áp dụng (kèm ghi nhận hạn chế ngoại tuyến nếu có) chưa?
 - [ ] Đã dọn sạch 100% chi tiết rườm rà làm nhiễu mắt người xem hoặc làm giảm độ ổn định hệ thống chưa?
