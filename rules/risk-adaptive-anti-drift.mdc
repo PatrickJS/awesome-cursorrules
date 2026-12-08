@@ -10,7 +10,7 @@ Match planning weight to change risk on brownfield repositories, stay within an 
 ## 1. Match Process Weight to Change Risk
 
 - **Small isolated edit (`<= 25` diff lines, single non-sensitive file):** Apply the change directly and run the project's native checks before reporting completion.
-- **Standard multi-file change:** Before editing, list the exact `allowed_files` you intend to modify and any `forbidden_files` that must remain untouched (for example, unrelated billing, migrations, or shared config).
+- **Standard change (single non-sensitive file `> 25` diff lines, or multi-file non-sensitive change):** Before editing, list the exact `allowed_files` you intend to modify and any `forbidden_files` that must remain untouched (for example, unrelated billing, migrations, or shared config).
 - **High-risk or sensitive change (`auth`, `billing`, `payment`, `migrations`, `security`, `.github/workflows`, or cross-module refactors):** Present a short plan citing concrete file paths, symbol names, failure modes, and rollback/verification steps, and wait for confirmation before editing.
 
 ## 2. Scope & Anti-Cheating Invariants
@@ -28,14 +28,15 @@ Match planning weight to change risk on brownfield repositories, stay within an 
 
 ## 4. Verification Before Reporting Completion
 
-Inspect **both** staged and unstaged changes (plus untracked files) so staged edits are never overlooked:
+Inspect staged changes, unstaged changes, and untracked files separately so staged edits (even if reverted in the worktree) and new untracked files are never overlooked:
 
 ```bash
-git status --short
-git diff HEAD
+git status --short --untracked-files=all
+git diff --cached
+git diff
 ```
 
 Before stating a task is complete:
-1. Confirm every modified or untracked file belongs to the agreed scope.
-2. Scan the full diff (`git diff HEAD`) for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets.
+1. Confirm every staged, unstaged, or untracked file belongs to the agreed scope.
+2. Scan both staged and unstaged diffs (`git diff --cached` and `git diff`) and inspect the contents of every untracked file listed by `git status --short --untracked-files=all` for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets.
 3. Run the repository's native type-checker, linter, and test suite for the touched languages (for example `tsc --noEmit`, `eslint`, `pytest`, or `npm test`) and report the exact command results—do not treat a single language check as proof that other languages passed.
