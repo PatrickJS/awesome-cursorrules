@@ -28,15 +28,16 @@ Match planning weight to change risk on brownfield repositories, stay within an 
 
 ## 4. Verification Before Reporting Completion
 
-Inspect staged changes, unstaged changes, and untracked files separately so staged edits (even if reverted in the worktree) and new untracked files are never overlooked:
+Inspect staged changes, unstaged changes, and untracked files separately so staged edits (even if reverted in the worktree), untracked files, and submodule changes are never overlooked:
 
 ```bash
-git status --short --untracked-files=all
-git diff --cached
-git diff
+git status --short --untracked-files=all --ignore-submodules=none
+git diff --cached --submodule=diff --ignore-submodules=none
+git diff --submodule=diff --ignore-submodules=none
 ```
 
 Before stating a task is complete:
 1. Confirm every staged, unstaged, or untracked file (including files inside any dirty or updated submodule) belongs to the agreed scope.
-2. Scan both staged and unstaged diffs (`git diff --cached` and `git diff`) and inspect the contents of every untracked file listed by `git status --short --untracked-files=all` for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets. If the repository uses submodules, detect dirty or updated submodules with `git status --short --untracked-files=all --ignore-submodules=none`, inspect updated submodule commits with `git diff --cached --submodule=diff` and `git diff --submodule=diff`, and recursively repeat the status, staged/unstaged diff, and untracked-file content checks inside each via `git -C <submodule>`.
-3. Run the repository's native type-checker, linter, and test suite for the touched languages (for example `tsc --noEmit`, `eslint`, `pytest`, or `npm test`) and report the exact command results—do not treat a single language check as proof that other languages passed.
+2. Scan both staged and unstaged diffs from the `git diff` commands above and inspect the contents of every untracked file listed by `git status` for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets.
+3. For any dirty or updated submodule (including nested submodules), verify `git -C <submodule> rev-parse --show-toplevel` resolves to the submodule path (not the parent repository) and recursively run the same three commands and untracked-file content checks inside it. If a submodule is uninitialized or commit objects are unavailable (for example, `commits not present`), initialize or fetch the needed objects when permitted and re-run; otherwise explicitly report the unverified scope instead of claiming verification passed.
+4. Run the repository's native type-checker, linter, and test suite for the touched languages (for example `tsc --noEmit`, `eslint`, `pytest`, or `npm test`) and report the exact command results—do not treat a single language check as proof that other languages passed.
