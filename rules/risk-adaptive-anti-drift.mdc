@@ -37,6 +37,6 @@ git diff
 ```
 
 Before stating a task is complete:
-1. Confirm every staged, unstaged, or untracked file belongs to the agreed scope.
-2. Scan both staged and unstaged diffs (`git diff --cached` and `git diff`) and inspect the contents of every untracked file listed by `git status --short --untracked-files=all` for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets.
+1. Confirm every staged, unstaged, or untracked file (including files inside any dirty or updated submodule) belongs to the agreed scope.
+2. Scan both staged and unstaged diffs (`git diff --cached` and `git diff`) and inspect the contents of every untracked file listed by `git status --short --untracked-files=all` for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets. If the repository uses submodules, detect dirty or updated submodules with `git status --short --untracked-files=all --ignore-submodules=none`, inspect updated submodule commits with `git diff --cached --submodule=diff` and `git diff --submodule=diff`, and recursively repeat the status, staged/unstaged diff, and untracked-file content checks inside each via `git -C <submodule>`.
 3. Run the repository's native type-checker, linter, and test suite for the touched languages (for example `tsc --noEmit`, `eslint`, `pytest`, or `npm test`) and report the exact command results—do not treat a single language check as proof that other languages passed.
