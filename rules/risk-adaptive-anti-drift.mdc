@@ -1,0 +1,43 @@
+---
+description: "Risk-adaptive workflow for brownfield edits enforcing file scope boundaries, suppression-free diffs, staged and unstaged verification, and interface-driven edge-case tests"
+globs: "**/*"
+alwaysApply: false
+---
+# Risk-Adaptive Anti-Drift & Verification Workflow
+
+Match planning weight to change risk on brownfield repositories, stay within an explicit file scope, and verify every claim against actual repository state before finishing.
+
+## 1. Match Process Weight to Change Risk
+
+- **Small isolated edit (`<= 25` diff lines, single non-sensitive file):** Apply the change directly and run the project's native checks before reporting completion.
+- **Standard change (single non-sensitive file `> 25` diff lines, or multi-file non-sensitive change):** Before editing, list the exact `allowed_files` you intend to modify and any `forbidden_files` that must remain untouched (for example, unrelated billing, migrations, or shared config).
+- **High-risk or sensitive change (`auth`, `billing`, `payment`, `migrations`, `security`, `.github/workflows`, or cross-module refactors):** Present a short plan citing concrete file paths, symbol names, failure modes, and rollback/verification steps, and wait for confirmation before editing.
+
+## 2. Scope & Anti-Cheating Invariants
+
+- Do not modify files outside the agreed scope. If an extra file is genuinely required, explain why and get approval before editing it.
+- Do not silence failures by adding `@ts-ignore`, `@ts-expect-error`, `as any`, `eslint-disable`, `# type: ignore`, `test.skip`, `it.skip`, `describe.skip`, or `@pytest.mark.skip`.
+- Do not weaken or delete existing test assertions to make a failing suite pass.
+- Never commit hardcoded credentials, API keys, tokens, or private keys.
+- Never assert from memory that a symbol exists, a file changed, or a test passed—inspect the file and run the command directly.
+
+## 3. Edge-Case Testing Discipline
+
+- For non-trivial changes, derive tests from the task requirements and public function/component signatures rather than copying implementation branches.
+- Explicitly test boundary conditions: blank/optional inputs, invalid values, error paths, and preservation of existing state.
+
+## 4. Verification Before Reporting Completion
+
+Inspect staged changes, unstaged changes, and untracked files separately so staged edits (even if reverted in the worktree), untracked files, and submodule changes are never overlooked:
+
+```bash
+git status --short --untracked-files=all --ignore-submodules=none
+git diff --cached --submodule=diff --ignore-submodules=none
+git diff --submodule=diff --ignore-submodules=none
+```
+
+Before stating a task is complete:
+1. Confirm every staged, unstaged, or untracked file (including files inside any dirty or updated submodule) belongs to the agreed scope.
+2. Scan both staged and unstaged diffs from the `git diff` commands above and inspect the contents of every untracked file listed by `git status` for accidental suppressions, skipped tests, removed assertions, debug leftovers, or secrets.
+3. For any dirty or updated submodule (including nested submodules), verify `git -C <submodule> rev-parse --show-toplevel` resolves to the submodule path (not the parent repository) and recursively run the same three commands and untracked-file content checks inside it. If a submodule is uninitialized or commit objects are unavailable (for example, `commits not present`), initialize or fetch the needed objects when permitted and re-run; otherwise explicitly report the unverified scope instead of claiming verification passed.
+4. Run the repository's native type-checker, linter, and test suite for the touched languages (for example `tsc --noEmit`, `eslint`, `pytest`, or `npm test`) and report the exact command results—do not treat a single language check as proof that other languages passed.
