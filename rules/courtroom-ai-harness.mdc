@@ -1,0 +1,45 @@
+---
+description: "Risk-adaptive AI coding harness workflow enforcing blast-radius file contracts, anti-cheating diff checks, Cursor hooks, and deterministic verification"
+globs: "**/*"
+alwaysApply: false
+---
+# Courtroom Anti-Drift & Deterministic Verification Workflow
+
+Apply risk-proportional guardrails before editing code and verify changes deterministically instead of trusting prose claims.
+
+## 1. Match Ceremony to Change Risk
+
+- **Tier 0 (Fast-Track):** Isolated single-file edits (`<= 25` diff lines on non-sensitive paths). Skip heavyweight plan files and verify the diff deterministically before finishing.
+- **Tier 1 (Blast-Radius Contract):** Standard multi-file or brownfield changes. Lock `allowed_files` and `forbidden_files` before editing:
+  ```bash
+  courtroom contract create --goal "<scoped goal>" --allowed <files...> --forbidden <sensitive paths...>
+  ```
+- **Tier 2 (Full Review Gate):** Sensitive paths (`auth`, `billing`, `payment`, `migrations`, `security`, `.github/workflows`) or cross-module refactors. Require explicit adversarial challenge/review and owner-decision compliance before modifying code.
+
+## 2. Blast-Radius & Anti-Cheating Invariants
+
+- Never edit files outside `allowed_files` or touch sensitive `forbidden_files` mid-task. If scope must expand, state the reason and obtain approval first.
+- Never add type/test suppressions (`@ts-ignore`, `as any`, `.skip`, `.only`, `# type: ignore`) to turn checks green.
+- Never delete existing test assertions, weaken expectations, or commit hardcoded credentials or tokens.
+- Never claim a function, symbol, test run, or file edit succeeded from memory; verify concrete file symbols and command output directly.
+
+## 3. Cursor Lifecycle Hooks
+
+Install deterministic pre-edit and stop gates in `.cursor/hooks.json`:
+
+```bash
+courtroom install-hooks --agent cursor
+```
+
+Keep hook enforcement intact during implementation so out-of-bounds edits and suppression smells are blocked automatically.
+
+## 4. Deterministic Verification Before Completing
+
+Run the pure-Python diff, syntax, symbol, blast-radius, and smell checks at zero LLM cost before reporting completion:
+
+```bash
+uvx --from agent-courtroom courtroom review-diff --repo-root .
+```
+
+- For non-trivial features, derive edge-case tests from the public interfaces and specification requirements rather than mirroring implementation internals (`courtroom blind-test prepare` and `courtroom blind-test verify`).
+- Record enduring architectural constraints in repository law files instead of repeating failed ad-hoc fixes.
