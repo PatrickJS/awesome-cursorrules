@@ -1,6 +1,6 @@
 ---
 description: Pre-launch security guardrails for Next.js, Supabase RLS, client JS bundles, and security headers
-globs: **/*.{ts,tsx,js,jsx,mjs,sql}
+globs: **/*.ts, **/*.tsx, **/*.js, **/*.jsx, **/*.mjs, **/*.sql
 alwaysApply: false
 ---
 
