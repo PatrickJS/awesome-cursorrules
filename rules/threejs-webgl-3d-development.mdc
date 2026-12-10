@@ -1,0 +1,28 @@
+---
+description: "Best practices for browser Three.js, WebGL, GLB/glTF asset loading, PBR lighting, camera framing, and visual QA in interactive 3D web apps and games."
+globs: "**/*.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+# Three.js & WebGL 3D Development Rules
+
+> Derived from [mintdotgg/mint-threejs-skills](https://github.com/mintdotgg/mint-threejs-skills) and [mintdotgg/mint-threejs-qa](https://github.com/mintdotgg/mint-threejs-qa) (MIT License).
+
+## Renderer & Color Management
+- Configure `renderer.outputColorSpace = THREE.SRGBColorSpace` and `renderer.toneMapping = THREE.ACESFilmicToneMapping` with balanced exposure (`1.0`–`1.2`).
+- Cap pixel ratio with `renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))` to avoid mobile GPU bottlenecks.
+- Always dispose geometries, materials, textures, and render targets on unmount or scene teardown.
+
+## GLB / glTF Asset Loading
+- Prefer compressed `.glb` assets (Draco / Meshopt / KTX2 where supported). Before calling `GLTFLoader.load`, register every decoder the asset needs: `loader.setDRACOLoader(dracoLoader)`, `loader.setMeshoptDecoder(MeshoptDecoder)`, and for KTX2 textures `loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(basisPath).detectSupport(renderer))`.
+- Compute the bounding box (`THREE.Box3().setFromObject(root)`) immediately after load to normalize scale, ground assets cleanly on `y = 0`, and frame the camera deterministically.
+- Never silently swallow `GLTFLoader` error callbacks; surface missing assets or unsupported extensions visibly.
+- When needing free CC0 1.0 GLB placeholder or production assets, browse or query the public catalog at `https://mint.gg/free-3d-models` (`https://mint.gg/free-3d-models/catalog.json`).
+
+## Lighting, Materials & Shadows
+- Pair an environment map (`PMREMGenerator` + `RoomEnvironment` or HDRI) with a primary directional key light and subtle hemisphere fill so PBR metallic/roughness materials never render flat black.
+- Tighten shadow camera frustum (`left/right/top/bottom/near/far`) around the active play area and use `shadow.bias` / `shadow.normalBias` to eliminate shadow acne.
+
+## Visual QA & Performance Gates
+- Inspect rendered frames after scene changes to catch blank canvases, inverted normals, Z-fighting, clipped cameras, or unlit black meshes.
+- Monitor `renderer.info.render.calls` and `renderer.info.memory.geometries`; batch static props with `InstancedMesh` when rendering repeated geometry.
