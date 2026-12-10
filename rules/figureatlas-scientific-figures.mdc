@@ -1,21 +1,21 @@
 ---
-description: Pick one verified FigureAtlas figure for a paper, slide, poster, or video frame, then export HTML or SVG.
+description: Pick a verified FigureAtlas scientific figure template, replace sample values with real user data, and export standalone HTML.
 globs: "**/*.{py,md,html,svg}"
 alwaysApply: false
 ---
 
 # FigureAtlas
 
-Use this rule when a paper, slide, poster, or video frame needs a chart, diagram, map, or illustration.
+Use this rule when a paper, slide, poster, or video needs a scientific chart, diagram, map, or illustration.
 
 Source catalog: https://github.com/TardisBooo/figureatlas
 
 ## Steps
 
-1. Pick the frame: journal single column, journal double column, 16:9 slide, 4:3 slide, A0 poster, or 1080p video.
-2. Open `CATALOG.md` and pick one existing figure id. The catalog has 300 verified types. Do not invent a 301st type.
-3. Call `render_figure(id)` from `figureatlas.py`.
-4. Export HTML or SVG. Check the matching screenshot under `assets/gallery/atlas/` before treating the export as final.
+1. Open `CATALOG.md` and pick one existing figure id. The catalog has 300 verified types. Do not invent a 301st type.
+2. Call `render_figure(id)` from `figureatlas.py` to generate the standalone HTML template.
+3. Replace all built-in catalog sample values with the user's own verified data before treating any figure as a final scientific result. Until real user data is supplied, explicitly label exports as illustrative sample output.
+4. Export the rendered standalone HTML (do not extract a partial inner `<svg>` alone, as figures may include visible HTML captions or legends outside the SVG) and verify the layout against the matching screenshot under `assets/gallery/atlas/`.
 
 ## Credit
 
