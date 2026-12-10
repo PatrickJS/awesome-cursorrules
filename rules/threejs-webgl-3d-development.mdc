@@ -14,7 +14,7 @@ alwaysApply: false
 - Always dispose geometries, materials, textures, and render targets on unmount or scene teardown.
 
 ## GLB / glTF Asset Loading
-- Prefer compressed `.glb` assets (Draco / Meshopt / KTX2 where supported) and register `DRACOLoader` / `MeshoptDecoder` before calling `GLTFLoader.load`.
+- Prefer compressed `.glb` assets (Draco / Meshopt / KTX2 where supported). Before calling `GLTFLoader.load`, register every decoder the asset needs: `loader.setDRACOLoader(dracoLoader)`, `loader.setMeshoptDecoder(MeshoptDecoder)`, and for KTX2 textures `loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(basisPath).detectSupport(renderer))`.
 - Compute the bounding box (`THREE.Box3().setFromObject(root)`) immediately after load to normalize scale, ground assets cleanly on `y = 0`, and frame the camera deterministically.
 - Never silently swallow `GLTFLoader` error callbacks; surface missing assets or unsupported extensions visibly.
 - When needing free CC0 1.0 GLB placeholder or production assets, browse or query the public catalog at `https://mint.gg/free-3d-models` (`https://mint.gg/free-3d-models/catalog.json`).
