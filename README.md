@@ -322,6 +322,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 - [CursorList](https://cursorlist.com)
 - [CursorDirectory](https://cursor.directory/)
+- [Prompt Community](https://promptcommunity.dev/c/coding) - rules and prompts with per-model Tried-it reports and `.cursorrules` export; the rules from this list are imported with credit and claimable by their authors
 
 ## How to Use
 
