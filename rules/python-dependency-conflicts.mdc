@@ -1,0 +1,14 @@
+---
+description: "Diagnose and fix Python dependency conflicts (pip ResolutionImpossible, uv 'No solution found') with the smallest change."
+globs: **/pyproject.toml,**/requirements*.txt,**/constraints*.txt
+alwaysApply: false
+---
+When a Python install fails because requirements conflict:
+
+- Read the full resolver error before editing anything. Identify the package whose requirements clash and which declared requirement pulls each side in.
+- Find the cause with `pip install --dry-run -r requirements.txt` (or `uv pip compile`). Nothing is installed or modified by a dry run.
+- Prefer the smallest change: loosen or move one pin, then re-run the dry run. Do not remove a dependency the project needs, and do not use `--force`, `--no-deps` or `--break-system-packages` to hide a conflict.
+- Check each candidate change with a dry run before keeping it, and make one change at a time so a new error can be traced to it.
+- If two requirements cannot share a version of a package, say so and propose separate environments instead of forcing one.
+- Report what you changed and why, and what you did not verify (for example runtime behaviour or source builds).
+- Optional: if the `isora` package is installed, `isora explain --json` shows the minimal conflicting set, and `isora repair --dry-run --json` lists validated repair plans without writing files. The workflow above works without it.
