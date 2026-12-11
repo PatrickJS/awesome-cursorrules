@@ -181,6 +181,8 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### CSS and Styling
 
+- [Anti-Slop UI Rules](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/anti-slop-ui-rules-cursorrules-prompt-file.mdc) - 8-pass UI ruleset (spacing, color, icons, copy, typography, layout, details, motion) that stops coding agents from generating AI-slop interfaces ([source](https://github.com/tolga571/anti-slop-ui-rules)).
+
 - [Landing Page Image Quality](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/landing-page-image-quality-cursorrules-prompt-file.mdc) - Avoiding placeholder or broken image URLs, using stable visual assets, and checking alt text, dimensions, licensing, and responsive behavior.
 - [Tailwind CSS (Next.js Guide)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-css-nextjs-guide-cursorrules-prompt-file.mdc) - Tailwind CSS development with Next.js integration.
 - [Tailwind (React, Firebase)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-react-firebase-cursorrules-prompt-file.mdc) - Tailwind development with React and Firebase integration.

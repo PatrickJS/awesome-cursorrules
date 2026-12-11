@@ -1,0 +1,95 @@
+---
+description: UI rules that stop coding agents from producing AI-looking interfaces (spacing, color, icons, copy, type, layout, details and motion).
+globs: 
+alwaysApply: true
+---
+
+# UI rules for coding agents
+
+These rules stop the interface from looking AI-generated. They apply to every UI change in this project: pages, components, emails, docs sites. When a rule conflicts with an existing design system in the repo, the design system wins. Follow it and keep the rest of these rules.
+
+Work through the sections in order. Spacing problems hide color problems, and color problems hide type problems.
+
+## 1. Spacing
+
+- Use one spacing scale: `4 8 12 16 20 24 32 40 48 64 80 96` px. No arbitrary values like `mt-[13px]`.
+- Space reflects grouping: things that belong together sit closer than things that don't. Inside a card 12–16px, between cards 24px, between page sections 64–96px.
+- Every row in a list or table has the same height (32px dense, 40px default, 44px touch).
+- Nested corners: inner radius = outer radius − padding, minimum 4px. A 12px card with 8px padding holds 4px children.
+- Content width caps at about 1200px for apps and about 680px for reading text.
+
+## 2. Color
+
+- One neutral ramp for backgrounds, surfaces, borders and text. Don't mix cool and warm grays (`slate` with `stone`).
+- One accent color, used for the primary action, the active state and focus rings. If it covers more than about 5% of the screen, remove some.
+- Borders are hairlines: 1px at 8–12% of the text color. Prefer a border or a background step over a shadow.
+- Dark mode: raise surfaces by making them lighter, not by adding shadows. Never pure black `#000` behind pure white `#fff`.
+- Text contrast is at least 4.5:1 for body text and 3:1 for large text and icons.
+
+Never:
+- purple-to-blue or pink-to-purple gradients on buttons, cards or heroes
+- gradient text in headings or logos
+- colored glow shadows (`0 0 24px rgba(139,92,246,.5)`)
+- blurred color blobs, mesh gradients or "aurora" backgrounds
+- glassmorphism (`backdrop-blur` over color) as the default card style
+
+## 3. Icons
+
+- One icon family, one stroke width, one size per context (16px in dense UI, 20px in navigation).
+- Icons sit in a fixed-width box so labels line up.
+- An icon must mean something. Remove decorative icons placed before every heading or list item.
+- No emoji as UI: not in buttons, badges, headings, nav items, empty states or toasts.
+
+## 4. Copy
+
+- Sentence case for everything: buttons, headings, nav, table headers. No ALL CAPS labels with wide letter-spacing.
+- Say what the thing does. "Export CSV", not "Unlock powerful exports".
+- Banned words in UI: supercharge, revolutionize, seamless, unleash, unlock, elevate, effortless, game-changing, next-level, cutting-edge, magic, delightful.
+- No exclamation marks in interface text. No "New ✨" badges.
+- Use real, plausible data. Never `Lorem ipsum`, `John Doe`, `$123,456`, `[Company]`, or round fake metrics like "10,000+ happy users".
+- Empty states say what is missing and give one action.
+
+## 5. Typography
+
+- One typeface for the UI, optionally a second one for display or numbers. Never three.
+- Weights 400 and 500, with 600 for a few emphasized labels. No 800/900 headings.
+- A type scale with few steps, for example `12 13 14 16 20 24 32 40` px. Body text is 14–16px with 1.5 line-height.
+- Numbers in tables, prices, stats and timers use `font-variant-numeric: tabular-nums`.
+- No negative letter-spacing below 20px. No centered paragraphs longer than two lines.
+
+## 6. Layout
+
+- Start from the content's real structure, not from "hero, three feature cards, testimonials, CTA".
+- Avoid the default three equal cards with an icon on top. Vary the size of items by their importance.
+- Left-align by default. Center only short, standalone blocks.
+- Each screen has one primary action. Secondary actions look secondary.
+- Dashboards: the most important number gets the most space. Don't put a fake sparkline in every KPI card.
+
+## 7. Details
+
+- Every interactive element has hover, focus-visible, active and disabled states. The focus ring is visible against both themes.
+- Hit targets are at least 32px in dense UI and 44px on touch.
+- Forms: labels above the inputs, errors under the field in plain words, never only in a toast.
+- Loading uses skeletons shaped like the content, not a centered spinner for the whole page.
+- Tables: numbers right-aligned, text left-aligned, headers aligned with their columns.
+
+## 8. Motion
+
+- Motion explains a change (open, close, move, reorder). It is never decoration.
+- 120–200ms with ease-out for small UI changes. No bounce or spring on business UI.
+- No pulsing dots, shimmering borders, floating cards, or `hover:scale-105` on cards.
+- Respect `prefers-reduced-motion`.
+
+## Before you finish
+
+Check the change against this list and fix what fails:
+
+1. Every spacing value is on the scale.
+2. One neutral ramp, one accent, no gradients, glows or blobs.
+3. One icon family, no emoji in the UI.
+4. Sentence case, no hype words, no exclamation marks, realistic data.
+5. Two font weights for most text, tabular numbers where numbers line up.
+6. Focus states visible, contrast at least 4.5:1.
+7. It works at 375px wide with no horizontal scroll, and in dark mode if the project has one.
+
+If you couldn't check something (no browser available, for example), say so instead of claiming it passed.
