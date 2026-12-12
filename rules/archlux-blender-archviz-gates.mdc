@@ -12,7 +12,7 @@ Use this rule when building or automating interior architectural pipelines in Py
 
 - Model all architectural geometry in right-handed Z-up SI meters (`+X` East, `+Y` North, `+Z` Up). Export AutoCAD R2000 (`AC1015`) `.dxf` files in millimeters (`$INSUNITS = 4`).
 - Validate every floorplan before rendering or exporting deliverables:
-  - Drawing scale drift `<= 1.5%` and dimension-chain closure `<= 5 mm`.
+  - Drawing scale drift `<= 1.5%` and dimension-chain closure `<= 5 mm` (enforce the `5 mm` closure limit with a dedicated check rather than relying solely on the default `15 mm` threshold in `archlux lint-plan`).
   - Primary walkways `>= 850 mm` clear width.
   - Zero hinged-door swing leaf collisions with furniture or joinery.
 - Route 3D MEP across five segregated layers (`lighting`, `power`, `data_elv`, `water_supply`, `drainage`):
@@ -27,16 +27,16 @@ Use this rule when building or automating interior architectural pipelines in Py
 - Enforce physical energy conservation:
   - Diffuse albedo `mean <= 0.76` and `p99 <= 0.82` (no clipped white plaster or linen).
   - Unit-length OpenGL `+Y` tangent normals and `>= 92%` vein flatness on honed stone and matte wood laminate.
-  - Profile-bounded roughness ranges (for example, `0.18–0.42` for honed stone, `0.22–0.55` for open-pore matte walnut/oak).
+  - Profile-bounded roughness ranges (for example, `0.18-0.42` for honed stone, `0.22-0.55` for open-pore matte walnut/oak).
 
 ## Blender 5.2+ Cycles Lighting, Materials & Compositing
 
 - Preserve existing scanned 4K PBR image textures on high-poly fabrics and furniture; never call `materials.clear()` on sculpted assets.
 - Use dual-temperature architectural lighting (`6500K+` cool sky and `5500K` oblique sun paired with localized `3000K` coves and `4000K` downlights). Do not tint sky or sheer curtains amber.
-- Place true Cycles Skylight Portals on window openings instead of high-power fake fill lamps.
-- Add `1.0–2.5 mm` micro-bevels or `ShaderNodeBevel` to architectural hard surfaces; avoid razor `90°` corners and unlinked constant scalar roughness on semi-gloss surfaces.
-- Disable beauty-pass OpenImageDenoise when micro-texture matters. Denoise direct and indirect passes per `LightGroup` (`LG_Sky`, `LG_Sun`, `LG_CoveLED`, `LG_Pendant`), then multiply back against untouched `DiffCol`, `GlossCol`, and `TransCol` in the compositor.
-- Check final renders against raw `DiffCol` albedo so dark walnut, bronze, and leather shadows do not crush into dead-black `RGB(0,0,0)` tiles (`<= 1.2%` of pixels below sRGB `0.02`).
+- Never place high-power fake fill lamps on window openings; in Blender 5.2+, rely on Cycles native world/sky importance sampling and Path Guiding for window daylight (use area-light Skylight Portals via `light.cycles.is_portal = True` only when targeting Blender 4.x scenes).
+- Add `1.0-2.5 mm` micro-bevels or `ShaderNodeBevel` to architectural hard surfaces; avoid razor `90°` corners and unlinked constant scalar roughness on semi-gloss surfaces.
+- Disable beauty-pass OpenImageDenoise when micro-texture matters. Denoise full-scene global irradiance component passes (`DiffDir + DiffInd`, `GlossDir + GlossInd`, `TransDir + TransInd`) separately before multiplying back against untouched `DiffCol`, `GlossCol`, and `TransCol` (plus `Emit` and `Env`) in the compositor; handle Cycles `LightGroup` passes (`LG_Sky`, `LG_Sun`, `LG_CoveLED`, `LG_Pendant`) as a separate exposure-balancing operation (or render isolated per-group view layers if per-group component denoising is needed).
+- Keep dark walnut, bronze, and leather shadows from crushing into dead-black `RGB(0,0,0)` tiles (`<= 1.2%` of pixels below sRGB `0.02` via `archlux lint-image`, paired with a separate albedo-aware comparison between the final render and raw `DiffCol`).
 
 ## Zero-CDN Offline WebGL2 Walkthrough Exports
 
@@ -45,4 +45,4 @@ Use this rule when building or automating interior architectural pipelines in Py
 
 ## Verification
 
-- Gate every pipeline step with non-zero exit codes on violation (`archlux lint-plan`, `archlux swatch-to-pbr`, `archlux lint-blend`, `archlux lint-image`) and re-run until `violation_count == 0`.
+- Gate every pipeline step with non-zero exit codes on violation (`archlux lint-plan` paired with a separate `<= 5 mm` dimension-chain closure check, `archlux swatch-to-pbr`, `archlux lint-blend`, and `archlux lint-image` paired with a separate raw `DiffCol` albedo-aware shadow check) and re-run until `violation_count == 0`.
