@@ -27,14 +27,14 @@ Use this rule when building or automating interior architectural pipelines in Py
 - Enforce physical energy conservation:
   - Diffuse albedo `mean <= 0.76` and `p99 <= 0.82` (no clipped white plaster or linen).
   - Unit-length OpenGL `+Y` tangent normals and `>= 92%` vein flatness on honed stone and matte wood laminate.
-  - Profile-bounded roughness ranges (for example, `0.18-0.42` for honed stone, `0.22-0.55` for open-pore matte walnut/oak).
+  - Profile-bounded roughness ranges (for example, `0.18–0.42` for honed stone, `0.22–0.55` for open-pore matte walnut/oak).
 
 ## Blender 5.2+ Cycles Lighting, Materials & Compositing
 
 - Preserve existing scanned 4K PBR image textures on high-poly fabrics and furniture; never call `materials.clear()` on sculpted assets.
 - Use dual-temperature architectural lighting (`6500K+` cool sky and `5500K` oblique sun paired with localized `3000K` coves and `4000K` downlights). Do not tint sky or sheer curtains amber.
 - Never place high-power fake fill lamps on window openings; in Blender 5.2+, rely on Cycles native world/sky importance sampling and Path Guiding for window daylight (use area-light Skylight Portals via `light.cycles.is_portal = True` only when targeting Blender 4.x scenes).
-- Add `1.0-2.5 mm` micro-bevels or `ShaderNodeBevel` to architectural hard surfaces; avoid razor `90°` corners and unlinked constant scalar roughness on semi-gloss surfaces.
+- Add `1.0–2.5 mm` micro-bevels or `ShaderNodeBevel` to architectural hard surfaces; avoid razor `90°` corners and unlinked constant scalar roughness on semi-gloss surfaces.
 - Disable beauty-pass OpenImageDenoise when micro-texture matters. Denoise full-scene global irradiance component passes (`DiffDir + DiffInd`, `GlossDir + GlossInd`, `TransDir + TransInd`) separately before multiplying back against untouched `DiffCol`, `GlossCol`, and `TransCol` (plus `Emit` and `Env`) in the compositor; handle Cycles `LightGroup` passes (`LG_Sky`, `LG_Sun`, `LG_CoveLED`, `LG_Pendant`) as a separate exposure-balancing operation (or render isolated per-group view layers if per-group component denoising is needed).
 - Keep dark walnut, bronze, and leather shadows from crushing into dead-black `RGB(0,0,0)` tiles (`<= 1.2%` of pixels below sRGB `0.02` via `archlux lint-image`, paired with a separate albedo-aware comparison between the final render and raw `DiffCol`).
 
