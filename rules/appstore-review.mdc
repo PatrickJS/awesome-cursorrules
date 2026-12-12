@@ -1,0 +1,49 @@
+---
+description: App Store / Mac App Store submission, App Review rejections, sandbox, entitlements, Info.plist purpose strings, privacy manifest, signing and metadata. Use when the user prepares a release or gets a rejection.
+globs: "**/*.entitlements", "**/Info.plist", "**/PrivacyInfo.xcprivacy", "**/*.xcodeproj/project.pbxproj"
+alwaysApply: false
+---
+
+# App Store Review (macOS and iOS)
+
+Use this rule when preparing a Mac App Store or iOS App Store submission, or when the user receives an App Review rejection or ITMS upload error. Apple's App Review Guidelines are the only authority; link to them, and mark anything you cannot confirm as "needs verification".
+
+## Before submission
+
+- Review the newest archive (.xcarchive) when there is one. The project folder alone is useful but less complete, because entitlements and signatures are final only in the archive.
+- Fix blocking problems first, then discuss warnings with the user.
+- Separate what Apple requires from what reviewers often ask about. Label heuristic findings as heuristic.
+
+### Mac App Store (Guideline 2.4.5)
+
+- App Sandbox is enabled for the app and every nested executable. Helper tools use `com.apple.security.app-sandbox` with `com.apple.security.inherit`.
+- Remove entitlements the shipping build does not use. Justify non-obvious ones (network server, Apple events, temporary exceptions) in the Review Notes.
+- "Launch at login" is opt-in and off by default; nothing keeps running after quit without consent.
+- No updater such as Sparkle, no license-key or serial-number screen, no privileged (root) helper in the App Store build. Keep those for a Developer ID build, for example with a separate target or build configuration.
+- Check upload hygiene: no `com.apple.quarantine` attribute in the bundle, `LSApplicationCategoryType` set, and `CFBundleVersion` higher than the previous upload.
+
+### Privacy
+
+- Every protected resource the app uses has a purpose string that says what is accessed and for which feature. Localize it, and ask at the point of use.
+- Check `PrivacyInfo.xcprivacy` for required-reason API categories and valid reason codes (for example UserDefaults `CA92.1`).
+- The privacy policy link works in App Store Connect and inside the app. The App Privacy label, the privacy manifest and the app's actual behavior agree.
+- If the app supports account creation, it offers account deletion inside the app.
+
+### Metadata and screenshots
+
+- Name and subtitle are at most 30 characters. Keywords are at most 100 bytes (Chinese characters are 3 bytes each in UTF-8).
+- No prices, competitor names or trademarks in metadata. No references to other platforms.
+- Screenshots show the app in use. Mac screenshots are 1280x800, 1440x900, 2560x1600 or 2880x1800, with no transparency.
+- Review Notes explain how to reach every feature, and a demo account is provided if the app requires login.
+
+## When a rejection arrives
+
+1. Read the full message, including every "Guideline x.y" block and any attachments.
+2. Identify the guideline and whether the issue is in the binary, the metadata, or a request for information. Confirm the cause in the code or metadata before proposing a fix.
+3. Decide with the user: fix it (most cases), clarify with steps or a screen recording if the reviewer missed something, or appeal only if the app complies and clarification failed.
+4. Draft the Resolution Center reply: specific, describing what was actually changed. Never claim a fix that was not made, and never send the reply for the user.
+5. Metadata-only issues can be resubmitted with the same build. Binary issues need a new build with a higher build number.
+
+## Optional tooling
+
+If the App Store Review Kit skill (https://github.com/moastar01/mac-appstore-review-kit, MIT) is installed, `preflight.py` runs the checks above on a build, project, metadata or screenshots, and `explain.py` maps a rejection message to guidelines and drafts replies. The checklist in this rule works without it.
