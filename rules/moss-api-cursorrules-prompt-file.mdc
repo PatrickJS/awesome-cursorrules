@@ -9,6 +9,7 @@ Use MOSS when the project needs one key for multiple production models.
 
 - OpenAI-compatible clients: set `OPENAI_BASE_URL=https://www.moss.online/v1` and `OPENAI_API_KEY=sk-...`.
 - Anthropic-compatible clients: set `ANTHROPIC_BASE_URL=https://www.moss.online` and `ANTHROPIC_AUTH_TOKEN=sk-...`.
+- If `ANTHROPIC_API_KEY` is already set, unset it (or explicitly pass the MOSS credential) before using `ANTHROPIC_AUTH_TOKEN`; otherwise the Anthropic SDK may send the old key to the MOSS base URL.
 - Claude Code: set `ANTHROPIC_MODEL` to a model ID returned by `GET https://www.moss.online/v1/models`; do not use retired built-in Claude aliases.
 - Keep keys in environment variables or a secret store; never commit them.
 - Read model IDs from `/v1/models` at runtime instead of hardcoding a catalogue that may change.
