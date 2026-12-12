@@ -172,6 +172,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### Games and Graphics
 
+- [ArchLux Blender & Archviz Gates](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/archlux-blender-archviz-gates.mdc) - Code-gated Blender 5.2+ Cycles interior rendering, single-swatch PBR (G18), SI-meter CAD/MEP, and zero-CDN WebGL2 walkthrough rules.
 - [ASCII Simulation Game](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/ascii-simulation-game-cursorrules-prompt-file.mdc) - Text-based simulation game development.
 - [Blender Python Add-ons](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/blender-python-addon.mdc) - Operators, panels, properties, registration, and API-safe scripting.
 - [DragonRuby Best Practices](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/dragonruby-best-practices-cursorrules-prompt-file.mdc) - DragonRuby development with best practices integration.

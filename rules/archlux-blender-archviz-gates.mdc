@@ -1,0 +1,48 @@
+---
+description: Code-gated Blender 5.2+ Cycles interior archviz, single-swatch PBR (G18), SI-meter CAD/MEP (G16-G17), and zero-CDN WebGL2 walkthrough rules
+globs: ["**/*.py", "**/*.json", "**/*.html"]
+alwaysApply: false
+---
+
+# Blender 5.2+ Cycles Archviz, Single-Swatch PBR & CAD/MEP Rules
+
+Use this rule when building or automating interior architectural pipelines in Python, Blender `bpy`, or WebGL2. Treat physical, spatial, and optical constraints as deterministic pass/fail checks rather than prose preferences. Reference toolkit: [ArchLux](https://github.com/JakeBilu/archlux) (MIT).
+
+## Coordinate System & Single Source of Truth (CAD / MEP)
+
+- Model all architectural geometry in right-handed Z-up SI meters (`+X` East, `+Y` North, `+Z` Up). Export AutoCAD R2000 (`AC1015`) `.dxf` files in millimeters (`$INSUNITS = 4`).
+- Validate every floorplan before rendering or exporting deliverables:
+  - Drawing scale drift `<= 1.5%` and dimension-chain closure `<= 5 mm` (enforce the `5 mm` closure limit with a dedicated check rather than relying solely on the default `15 mm` threshold in `archlux lint-plan`).
+  - Primary walkways `>= 850 mm` clear width.
+  - Zero hinged-door swing leaf collisions with furniture or joinery.
+- Route 3D MEP across five segregated layers (`lighting`, `power`, `data_elv`, `water_supply`, `drainage`):
+  - Place light switches strictly on the door latch/handle side at `1,300 mm` height, never behind an open door swing.
+  - Enforce wet-zone splash clearances (`>= 1,400 mm` height or `IP44+` and `>= 600 mm` from shower/basin).
+  - Keep gravity drainage slope `>= 1.0%` downward toward the stack and `>= 100 mm` separation between parallel power and data runs.
+
+## Single-Swatch PBR Physics (Gate G18)
+
+- Do not generate architectural normal maps with naive `Luma -> Sobel`: dark marble veins and wood knots will be carved into false physical craters under grazing light.
+- Separate flat swatch images into illumination, macro pigment, and micro-pore frequency bands before synthesizing `albedo`, OpenGL `+Y` `normal_gl`, `roughness`, `metallic`, `ao`, and `height`.
+- Enforce physical energy conservation:
+  - Diffuse albedo `mean <= 0.76` and `p99 <= 0.82` (no clipped white plaster or linen).
+  - Unit-length OpenGL `+Y` tangent normals and `>= 92%` vein flatness on honed stone and matte wood laminate.
+  - Profile-bounded roughness ranges (for example, `0.18–0.42` for honed stone, `0.22–0.55` for open-pore matte walnut/oak).
+
+## Blender 5.2+ Cycles Lighting, Materials & Compositing
+
+- Preserve existing scanned 4K PBR image textures on high-poly fabrics and furniture; never call `materials.clear()` on sculpted assets.
+- Use dual-temperature architectural lighting (`6500K+` cool sky and `5500K` oblique sun paired with localized `3000K` coves and `4000K` downlights). Do not tint sky or sheer curtains amber.
+- Never place high-power fake fill lamps on window openings (`energy <= 5 W` or hidden). Enable area-light Skylight Portals (`light.cycles.is_portal = True`) only on Blender 4.x builds that expose `is_portal`; on Blender 5.2+ builds where `is_portal` is removed, rely on Cycles native world/sky importance sampling and Path Guiding, and waive only the `target == "Scene:Lights"` portal-count violation in `G3_SKYLIGHT_PORTAL_AND_NO_FAKE_FILL` while still rejecting any `target == "Light:<name>"` fake-fill lamp violation.
+- Add `1.0–2.5 mm` micro-bevels or `ShaderNodeBevel` to architectural hard surfaces; avoid razor `90°` corners and unlinked constant scalar roughness on semi-gloss surfaces.
+- Disable beauty-pass OpenImageDenoise when micro-texture matters. Denoise full-scene global irradiance component passes (`DiffDir + DiffInd`, `GlossDir + GlossInd`, `TransDir + TransInd`) separately before multiplying back against untouched `DiffCol`, `GlossCol`, and `TransCol`, then add `Emit`, `Env`, and—when the scene uses volumes—the summed volume passes (`VolumeDir + VolumeInd`, i.e., Cycles `Volume Direct` and `Volume Indirect`) directly without multiplying them by a surface color pass. Handle Cycles `LightGroup` passes (`LG_Sky`, `LG_Sun`, `LG_CoveLED`, `LG_Pendant`) as a separate exposure-balancing step (or render isolated per-group view layers if per-group component denoising is needed).
+- Prevent dark walnut, bronze, and leather shadows from crushing into dead-black `RGB(0,0,0)` tiles: enforce `<= 1.2%` of total rendered pixels below sRGB `0.02` (and `<= 1.0%` dead-black 8px tiles) via `archlux lint-image`, plus `<= 2.0%` of non-black-albedo pixels (linear Rec.709 `DiffCol` luminance `>= 0.02`) falling below sRGB luminance `0.02` via `archlux.lint_gate.lint_black_crush_vs_albedo`.
+
+## Zero-CDN Offline WebGL2 Walkthrough Exports
+
+- Never inject external `<script src="https://...">` CDN links or remote web fonts into exported offline architectural walkthrough or swatch-inspector HTML files.
+- Keep standalone viewers runnable via local `file://` double-click with zero network calls and implement event-driven `0 fps` idle sleep when camera input settles.
+
+## Verification
+
+- Gate every pipeline step with non-zero exit codes on violation (`archlux lint-plan` plus a separate `<= 5 mm` dimension-chain closure check, `archlux swatch-to-pbr`, `archlux.lint_gate.lint_blend_file_via_subprocess` / `archlux lint-blend` JSON filtering out only the `G3_SKYLIGHT_PORTAL_AND_NO_FAKE_FILL` `target == "Scene:Lights"` missing-portal entry on Blender 5.2+ builds lacking `light.cycles.is_portal` while failing on any `Light:*` fake-fill or other gate violation, `archlux lint-image`, and `archlux.lint_gate.lint_black_crush_vs_albedo` against raw linear `DiffCol`) and re-run until effective `violation_count == 0`.
