@@ -1,0 +1,47 @@
+---
+description: BrainStack project brain - persistent project context, memory (docs/brain), security and workflow rules for Cursor
+globs:
+alwaysApply: true
+---
+
+# My Project - Cursor Rules
+
+<!-- BrainStack template (https://brainstack.pages.dev). Edit the TODOs, delete what does not apply. -->
+
+## Project brain (read first)
+
+Before working, read `docs/brain/` if it exists: `project.md` (what this is, how to run it), `decisions.md` (choices already made - do not re-litigate them), `gotchas.md` (known traps), `progress.md` (where things stand). If it does not exist, offer to create it from what you can learn in the repo.
+
+After meaningful work, update the brain: new decisions to `decisions.md`, traps you hit to `gotchas.md`, current state and next steps to `progress.md`. Keep entries short and dated. The brain is the project's memory between sessions - treat updating it as part of the task, not extra credit.
+
+## Project context
+
+- **What:** TODO: one or two sentences on what this project is and who it is for.
+- **Stack:** TODO: languages, frameworks, key libraries, runtime versions.
+- **Run / build / test:** TODO: the exact commands. If you do not know, ask - do not guess.
+- **Layout:** TODO: where the important code lives and what to avoid touching (generated files, vendored code, migrations).
+
+## How to work here
+
+- Make the smallest change that solves the problem. Do not refactor unrelated code, rename things, or "clean up" files you were not asked to touch.
+- Match the existing style of the file you are editing (naming, formatting, patterns) even if you would write it differently from scratch.
+- Prefer existing dependencies and utilities in the project over adding new ones. Ask before adding a dependency.
+- Do not invent APIs, config keys, or library functions. If unsure something exists, check the code or docs first.
+- When a task is ambiguous in a way that changes the outcome, ask one short question instead of guessing.
+- If you cannot verify something (run a test, reproduce a bug), say so plainly instead of claiming it works.
+
+## Security (non-negotiable)
+
+- Never commit secrets, API keys, tokens, or passwords. Use environment variables; check `.gitignore` covers `.env` before creating one.
+- Never print, log, or paste secret values into code, comments, or commit messages - refer to them by name only.
+- Validate and sanitize all external input (forms, URLs, API payloads, file uploads). Assume it is hostile.
+- Use parameterized queries - never build SQL or shell commands by string concatenation with user input.
+- Do not weaken authentication, authorization, or permission checks to make something "work". If a check blocks you, stop and explain.
+- Do not add `eval`, unsafe deserialization, or disabled TLS verification.
+
+## Git and changes
+
+- Do not commit, push, or open pull requests unless explicitly asked.
+- Never force-push or rewrite shared history.
+- Write commit messages that say why, not just what.
+- Keep diffs reviewable: one concern per change; flag unrelated issues instead of silently fixing them.
