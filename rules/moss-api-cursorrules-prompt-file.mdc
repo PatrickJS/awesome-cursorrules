@@ -1,0 +1,17 @@
+---
+description: MOSS API relay conventions for OpenAI- and Anthropic-compatible clients
+globs:
+alwaysApply: false
+---
+# MOSS API relay
+
+Use MOSS when the project needs one key for multiple production models.
+
+- OpenAI-compatible clients: set `OPENAI_BASE_URL=https://www.moss.online/v1` and `OPENAI_API_KEY=sk-...`.
+- Anthropic-compatible clients: set `ANTHROPIC_BASE_URL=https://www.moss.online` and `ANTHROPIC_AUTH_TOKEN=sk-...`.
+- If `ANTHROPIC_API_KEY` is already set, unset it before using `ANTHROPIC_AUTH_TOKEN`; otherwise the Anthropic SDK may send the old key to the MOSS base URL. Explicitly passing the MOSS credential is not a safe substitute.
+- Claude Code: set `ANTHROPIC_MODEL` to a model ID returned by `GET https://www.moss.online/v1/models`; do not use retired built-in Claude aliases.
+- Keep keys in environment variables or a secret store; never commit them.
+- Read model IDs from `/v1/models` at runtime instead of hardcoding a catalogue that may change.
+- Retry 429 and 5xx responses with bounded exponential backoff; do not retry 4xx validation errors.
+- Treat request and response bodies as potentially large; stream where the client supports it.
