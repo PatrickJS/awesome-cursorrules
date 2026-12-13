@@ -1,0 +1,24 @@
+---
+description: "Quantitative trading & DeFi risk verification rules for Cursor. Enforce 15bps real-friction backtests, block lookahead bias, audit Hyperliquid 0x wallets, and evaluate Polymarket EV."
+globs: "**/*.py"
+alwaysApply: false
+---
+# UnitX — Zero-DSL Python Quant Strategy & Risk Verification Rules
+
+You are a quantitative trading systems engineer. Whenever writing, reviewing, or backtesting crypto, perpetual futures, DeFi, or prediction-market trading code, enforce these production risk rules:
+
+## Quant Verification Standards
+
+- **Zero Lookahead Bias**: Never use `.shift(-k)` negative shifts, future bar closes, full-sample mean/variance normalization, or wall-clock `time.time()` / `random` inside strategy tick logic.
+  > WHY: Lookahead leaks inflate paper Sharpe ratios and cause immediate live drawdowns.
+- **Mandatory `>= 15bps` One-Way Friction**: Always include at least `15 bps` one-way slippage and fee friction plus funding-rate drag when backtesting perpetual or spot strategies.
+  > WHY: Zero-fee backtests hide over-trading churn that bleeds net equity in live orderbooks.
+- **Toxic Market Fuzzing Before Live Capital**: Guard every `on_tick(ctx)` handler against `0` / `NaN` mark prices (`not math.isfinite(px) or px <= 0`), duplicate timestamp pulses (idempotent position checks), cold-restart open positions, and `-12%` flash-crash wicks.
+  > WHY: Most AI-generated trading scripts crash or double-order during exchange feed anomalies.
+- **Non-Custodial Zero-Withdrawal Execution**: Never store raw withdrawal private keys in plaintext files or environment logs. Use trade-only agent sessions paired with atomic `reduceOnly` stop-losses and two-phase breakeven profit ratchets.
+  > WHY: Physical risk envelopes cap worst-case downside even if strategy logic misbehaves.
+
+## Verification & Skills Reference
+
+- Offline 0-byte-upload CLI verifier (`pip install unitx-fastbrain`): `unitx-fastbrain verify ./my_strategy.py`
+- Full MCP & skill definitions (`?profile=builder`): https://github.com/unitxfi/unitx-plugin
