@@ -316,6 +316,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 - [Gherkin Style Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/gherkin-style-testing-cursorrules-prompt-file.mdc) - Behavior-driven scenarios and acceptance criteria.
 - [How-To Documentation](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/how-to-documentation-cursorrules-prompt-file.mdc) - Task-oriented guides and procedural documentation.
+- [Papergarden Illustrated Books](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/papergarden-illustrated-books-cursorrules-prompt-file.mdc) - Making and printing a personalized illustrated book through the papergarden MCP server.
 - [README Best Practices](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/readme-best-practices-cursorrules-prompt-file.mdc) - README documentation with best practices integration.
 
 ## Directories
