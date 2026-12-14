@@ -16,8 +16,8 @@ alwaysApply: false
 - Keep tool count and schema size lean so MCP definitions do not silently consume excessive LLM context tokens on every turn.
 
 ## 3. Protect Secrets via `.cursorignore` & AI Ignore Hygiene
-- Maintain a `.cursorignore` (and `.claudeignore` / `.aiignore` if multi-tool) mirroring sensitive `.gitignore` exclusions: `.env*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `.ssh/`, `.aws/`, `.kube/`, `credentials.json`, and local SQLite dumps.
-- Never rely solely on `.gitignore` to keep secrets out of AI indexing; verify ignore rules explicitly before onboarding new repositories.
+- Maintain a `.cursorignore` (and `.aiignore` for tools that support it) mirroring sensitive `.gitignore` exclusions: `.env*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `.ssh/`, `.aws/`, `.kube/`, `credentials.json`, and local SQLite dumps.
+- Never rely solely on `.gitignore`, `.cursorignore`, or `.aiignore` to protect private keys or secrets: ignore files do not guarantee exclusion from all cloud completions or third-party agents, and Claude Code does not enforce `.claudeignore`. Keep SSH private keys outside workspaces, configure tool-specific controls (such as Claude Code `permissions.deny` rules plus OS/container sandboxing, noting tool and sandbox boundaries), and verify ignore rules explicitly before onboarding new repositories.
 
 ## 4. Automated Offline Verification (Optional CI / Local — Commit-Pinned)
 - Audit instruction files offline pinned to a reviewed commit SHA: `npx github:webinstudio-plugins/webin-agent-rules-guard#d7de845ef9248aac48e7f71c1eeb7876fe49ba1c . --fail-on high` or `uses: webinstudio-plugins/webin-agent-rules-guard@d7de845ef9248aac48e7f71c1eeb7876fe49ba1c` (MIT, zero-dependency, SARIF 2.1.0; the Action defaults to `fail-on: high`).
