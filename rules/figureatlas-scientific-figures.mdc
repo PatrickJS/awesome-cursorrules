@@ -1,0 +1,22 @@
+---
+description: Pick a verified FigureAtlas scientific figure template, replace sample values with real user data, and export standalone HTML.
+globs: "**/*.{py,md,html,svg}"
+alwaysApply: false
+---
+
+# FigureAtlas
+
+Use this rule when a paper, slide, poster, or video needs a scientific chart, diagram, map, or illustration.
+
+Source catalog: https://github.com/TardisBooo/figureatlas
+
+## Steps
+
+1. Open `CATALOG.md` and pick one existing figure id. The catalog has 300 verified types. Do not invent a 301st type.
+2. Call `render_figure(id)` from `figureatlas.py` to generate a standalone HTML reference template. It accepts only a figure id and populates synthetic sample data.
+3. Never treat raw catalog output as final scientific data. Replace all built-in sample values, labels, axes, units, and annotations with the user's own verified data before treating any figure as a final scientific result. Until real user data is supplied, explicitly label exports as illustrative sample output.
+4. Export the complete standalone HTML (do not extract a partial inner `<svg>` alone, as figures may include visible HTML headers, captions, or legends outside the SVG) and verify the layout against the matching screenshot under `assets/gallery/atlas/`.
+
+## Credit
+
+The catalog and the 300 verified screenshots are from TardisBooo/figureatlas, Apache-2.0.
