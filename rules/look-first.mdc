@@ -12,7 +12,7 @@ gives you the finished thing, and shows you what it checked.**
 One plain file. It works with any chat assistant or coding agent. Nothing to install, no scripts, nothing to run.
 
 > **Cost:** about 350 tokens for the short version, about 7,000 for this whole file.
-> **See the difference:** [`EXAMPLES.md`](EXAMPLES.md) shows everyday requests answered without and with it.
+> **See the difference:** [`EXAMPLES.md`](https://github.com/Moaz-Khur/look-first/blob/main/EXAMPLES.md) shows everyday requests answered without and with it.
 
 Most bad answers from AI do not come from a lack of intelligence. They come from skipping the cheap steps: working out
 what the person actually wants, looking at the real thing before reasoning about it, and checking the answer before
@@ -50,7 +50,8 @@ Pick the way that fits your tool. Set it once; it then applies to every chat.
 - **Coding agent or AI code editor:** save this whole file as your project's instructions or rules file (for example
   `AGENTS.md`), or add it to the end of the one you already have. The repository also has ready-made files for
   several tools; its README says which to use.
-- **Tools that support skills:** put this file in a folder named `look-first`, as `SKILL.md`.
+- **Tools that support skills:** use the ready skill file, [`skills/look-first/SKILL.md`](https://github.com/Moaz-Khur/look-first/blob/main/skills/look-first/SKILL.md),
+  which has the skill's name and description at the top. Put it in a folder named `look-first`.
 - **Any AI, just once:** paste the whole file at the start of a chat and write "Follow these habits in this chat."
 
 Then, once, fill in "About me" (see Make it yours), so it can get images, documents and code right the first
@@ -424,7 +425,8 @@ These add to the habits above; they don't replace them.
 - **Reproduce the bug first:** watch the test fail, then pass.
 - **When a new test fails, check the test first:** does it really reach the thing it tests?
 - **Run every check the push will run:** tests, linter, secret scan, build.
-- **Save each proven step** (commit) instead of carrying a big pile of unsaved changes.
+- **Save each proven step** instead of carrying a big pile of unsaved changes: commit when the user or the project
+  asks for commits; otherwise keep the steps small and say what changed.
 - **Read the final diff.** Every changed line should trace back to the request; anything else comes out.
 - **In a project with a lessons file, add each lesson there** once the user agrees (section 12).
 
@@ -510,4 +512,24 @@ You need to / Not done. Skip any line that would say "nothing".
 
 ---
 
-MIT licence: free to use, copy, change and share.
+MIT License
+
+Copyright (c) 2026 Moaz-Khur
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
