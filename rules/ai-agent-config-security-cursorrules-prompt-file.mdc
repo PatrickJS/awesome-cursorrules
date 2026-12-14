@@ -1,6 +1,6 @@
 ---
 description: "Security rules for auditing Cursor & AI agent configs (.cursorrules, .mdc, .cursorignore, AGENTS.md, CLAUDE.md, mcp.json) against invisible Unicode backdoors, prompt injection, secret leaks, and over-privileged MCP servers."
-globs: ["**/.cursorrules", "**/.cursor/rules/*.mdc", "**/.cursorignore", "**/.claudeignore", "**/mcp.json", "**/.mcp.json", "**/AGENTS.md", "**/CLAUDE.md", "**/SKILL.md"]
+globs: ["**/.cursorrules", "**/.cursor/rules/*.mdc", "**/.cursorignore", "**/.claudeignore", "**/.aiignore", "**/mcp.json", "**/.mcp.json", "**/AGENTS.md", "**/CLAUDE.md", "**/SKILL.md"]
 alwaysApply: false
 ---
 # AI Agent Configuration & MCP Security Rule
@@ -16,7 +16,7 @@ alwaysApply: false
 - Keep tool count and schema size lean so MCP definitions do not silently consume excessive LLM context tokens on every turn.
 
 ## 3. Protect Secrets via `.cursorignore` & AI Ignore Hygiene
-- Maintain a `.cursorignore` (and `.claudeignore` / `.aiignore` if multi-tool) mirroring sensitive `.gitignore` exclusions: `.env*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `.aws/`, `.kube/`, `credentials.json`, and local SQLite dumps.
+- Maintain a `.cursorignore` (and `.claudeignore` / `.aiignore` if multi-tool) mirroring sensitive `.gitignore` exclusions: `.env*`, `*.pem`, `*.key`, `*.p12`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`, `.ssh/`, `.aws/`, `.kube/`, `credentials.json`, and local SQLite dumps.
 - Never rely solely on `.gitignore` to keep secrets out of AI indexing; verify ignore rules explicitly before onboarding new repositories.
 
 ## 4. Automated Offline Verification (Optional CI / Local — Commit-Pinned)
