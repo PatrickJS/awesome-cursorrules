@@ -1,0 +1,39 @@
+---
+description: Rules for a repository shared with other coding agents and people - safe git staging, banned destructive commands, deploy order, incident memory
+globs: 
+alwaysApply: true
+---
+
+# Rules for working in a repository shared with other coding agents
+
+Several agent sessions (and people) work in this repository at the same time and deploy to the same production. Their unfinished work sits in the same working tree and the same git index as yours. These rules exist because each one was broken once and cost real downtime.
+
+## Committing
+- Stage by explicit path. Never run `git add -A`, `git add .` or `git commit -a`.
+- Commit with `git commit --only -- <paths>`, so files someone else staged are not swept into your commit.
+- Right before committing a file others also edit, read `git diff --cached -- <file>` and drop every hunk that is not yours.
+- Delete files with `rm`, never `git rm` (it stages the deletion for whoever commits next).
+- Commit as soon as a piece of work is verified. Uncommitted work in a shared tree is at risk.
+
+## Never run in a shared tree
+- `git stash`, `git commit --amend`, `git reset --hard`, `git checkout -- .`, `git restore .`, `git clean`, `git worktree remove --force`, `git push --force`.
+- To compare with the last commit, use `git show HEAD:<file>` or `git diff HEAD -- <file>`.
+
+## Before writing a file
+- Re-read the file right before you write it, not at the start of the task. Another session may have changed it minutes ago.
+- After committing, read your diff and check that every removed line was meant to be removed.
+
+## Deploying
+- Push to the remote main branch first, then deploy. A commit that exists only locally will be overwritten by the next CI deploy.
+- Before deploying, read every commit between what production runs and what you are about to ship. You ship all of them, not just yours.
+- Schema changes run before the code that needs them, or the code must work with the old schema.
+- Never edit files only on a server. Commit the change, then install it.
+- Generated artifacts (feeds, sitemaps, builds, caches) are never committed and are excluded from the deploy.
+- After the CI queue drains, re-check that the deployed files match what you shipped.
+
+## Memory
+- After any incident you cause or find, write a short note where every session reads it: date, commit, symptom, rule.
+- Read those notes before starting work.
+- If an incident repeats, the rule was a judgement call. Turn it into a command or a check that cannot be skipped.
+
+Versions for Claude Code, AGENTS.md and Copilot, and the incidents behind each rule: https://github.com/atr-one/agent-fleet-rules
