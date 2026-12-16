@@ -19,8 +19,10 @@ npx -y soloknuckle@latest check --strict
 If the task involves shell commands, evaluate them before execution:
 
 ```bash
-npx -y soloknuckle@latest guard-command "<command>"
+npx -y soloknuckle@latest intercept -- "<command>"
 ```
+
+Pass the command as literal text (do not evaluate untrusted shell substitutions).
 
 If Soloknuckle is not installed, run equivalent checks manually (secrets scan, forbidden patterns, lint, typecheck, tests, accessibility). Do not skip the gate because a tool is missing.
 
