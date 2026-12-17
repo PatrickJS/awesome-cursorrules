@@ -114,6 +114,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### Backend and Full-Stack
 
+- [AI Agent Async Waiting](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/ai-agent-async-waiting-cursorrules-prompt-file.mdc) - Build AI agents that wait and watch without polling loops: delegate delays, schedules and state changes to an external wake/watch service and resume from the delivered result.
 - [Cloudflare Workers (Hono, Angular)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/cloudflare-workers-hono-angular-saas-cursorrules-prompt-file.mdc) - Full-stack SaaS applications on Cloudflare Workers with Hono APIs, Angular frontends, typed RPC, D1/Neon, and production observability.
 - [Convex Best Practices](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/convex-cursorrules-prompt-file.mdc) - Convex development with best practices.
 - [Deno Integration](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/deno-integration-techniques-cursorrules-prompt-fil.mdc) - Deno development with integration techniques.
