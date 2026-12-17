@@ -16,13 +16,13 @@ If the project uses Soloknuckle (`npx soloknuckle@latest` or `npm install -g sol
 npx -y soloknuckle@latest check --strict
 ```
 
-If the task involves shell commands, evaluate them before execution:
+If the task involves shell commands, check them against the forbidden patterns below before execution, even if Soloknuckle reports that the command is allowed. For a fixed, trusted example:
 
 ```bash
-npx -y soloknuckle@latest intercept -- "<command>"
+npx -y soloknuckle@latest intercept -- 'git status --short'
 ```
 
-Pass the command as literal text (do not evaluate untrusted shell substitutions).
+For dynamic command text, pass it as a separate process argument with shell interpretation disabled. Do not interpolate untrusted input into shell source.
 
 If Soloknuckle is not installed, run equivalent checks manually (secrets scan, forbidden patterns, lint, typecheck, tests, accessibility). Do not skip the gate because a tool is missing.
 
