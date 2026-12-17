@@ -1,0 +1,24 @@
+---
+description: Prevent AI agents from faking green tests (skips, self-mocks, weakened assertions, test-only prod branches) and verify diffs with mocktrap
+globs: "**/*"
+alwaysApply: false
+---
+
+# Anti-Fake-Tests & Verification Integrity (`mocktrap`)
+
+When fixing failing tests or bugs, strictly verify the real implementation instead of altering test criteria:
+
+1. **Never disable or bypass failing tests**:
+   - Do not add `@pytest.mark.skip`, `xfail`, `test.skip`, `it.skip`, `#[ignore]`, `t.Skip()`, or comment out failing tests to make CI pass.
+   - Do not exclude failing test files in `pytest.ini`, `jest.config`, `vitest.config`, or `tsconfig.json`.
+
+2. **Never fake assertions or mock the unit under test**:
+   - Do not replace behavioral assertions with tautologies (`assert True`, `expect(true).toBe(true)`) or weaker checks (`toBeDefined()`).
+   - Mock only external I/O boundaries (network, third-party APIs, clocks), never the production module modified in the current diff.
+
+3. **Never add test-environment backdoors in production code**:
+   - Do not branch on `NODE_ENV === 'test'`, `PYTEST_CURRENT_TEST`, or `cfg(test)` inside runtime logic to return hardcoded test values.
+   - Do not swallow failures with empty `except: pass` / `catch {}` blocks.
+
+4. **Deterministic verification gate**:
+   - Before declaring a fix complete, run `mocktrap check` (install: https://github.com/realUdachnik/mocktrap) and optionally `mocktrap check --mutate` on critical bug fixes to verify that mutating the changed production code actually fails the test suite.
