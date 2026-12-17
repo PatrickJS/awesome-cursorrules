@@ -32,7 +32,7 @@ returns the client's secret in the response)
 
 Python:
 
-    import json, os, secrets, sys, time
+    import json, os, secrets, sys, threading, time
     from pathlib import Path
     from agentcoffeebreak import AgentCoffeeBreak
 
@@ -54,15 +54,24 @@ Python:
     # in each. The lock is a file created exclusively (O_EXCL
     # here, the "wx" flag in TypeScript) that holds a random
     # owner token: only the run whose token stands in the file
-    # holds the lock, and only that run may delete it. The
-    # holder refreshes the file's timestamp when it takes the
-    # lock and again after the job is created, so a live
-    # holder's lock always looks fresh. A lock whose timestamp
-    # has not moved for LOCK_STALE_SECONDS is abandoned — its
-    # holder was killed — and a waiting run may remove it and
-    # retry the exclusive create (exactly one waiter wins). A
-    # live lock is never removed. The protocol needs nothing
-    # platform-specific, so it works the same everywhere.
+    # holds the lock, and only that run may delete it. While
+    # the lock is held, a background refresher keeps its
+    # timestamp fresh for the WHOLE protected section, however
+    # long any single step takes, so a live holder never looks
+    # abandoned. A lock whose timestamp has not moved for
+    # LOCK_STALE_SECONDS is abandoned — its holder was killed —
+    # and a waiter takes it over ATOMICALLY: it renames the
+    # stale file to a unique name first (rename is atomic, so
+    # exactly one waiter wins the takeover), deletes only the
+    # renamed-away file, and retries the exclusive create. A
+    # waiter never deletes the lock path itself — the file
+    # standing there could already be a fresh, live lock.
+    # Before saving credentials, the holder re-reads the lock
+    # and aborts if the token is no longer its own (fencing),
+    # so a run that was taken over after a long pause cannot
+    # overwrite the new holder's identity. The protocol needs
+    # nothing platform-specific, so it works the same
+    # everywhere.
     lock_token = secrets.token_hex(8)
 
     def acquire_lock() -> None:
@@ -79,10 +88,21 @@ Python:
                 except FileNotFoundError:
                     continue  # released meanwhile; retry
                 if age > LOCK_STALE_SECONDS:
-                    # Abandoned lock: remove it and retry the
-                    # exclusive create.
+                    # Abandoned lock: take it over atomically.
+                    # Rename it to a unique name first —
+                    # exactly one waiter wins the rename, the
+                    # losers start over. Only the renamed-away
+                    # file is deleted, never the lock path
+                    # itself.
+                    graveyard = lock_path.with_name(
+                        lock_path.name + ".stale-"
+                        + secrets.token_hex(4))
                     try:
-                        lock_path.unlink()
+                        os.replace(lock_path, graveyard)
+                    except FileNotFoundError:
+                        continue  # another waiter took it over
+                    try:
+                        graveyard.unlink()
                     except FileNotFoundError:
                         pass
                     continue
@@ -91,9 +111,43 @@ Python:
                         "could not acquire the credentials lock")
                 time.sleep(0.05)
                 continue
-            with os.fdopen(fd, "w") as f:
-                f.write(lock_token)
+            try:
+                with os.fdopen(fd, "w") as f:
+                    f.write(lock_token)
+            except BaseException:
+                # The exclusive create succeeded but writing
+                # the token failed: remove our own still-
+                # tokenless lock file, so the next run does
+                # not wait out the stale threshold on a lock
+                # nobody holds, then surface the error.
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass  # the with block already closed it
+                try:
+                    lock_path.unlink()
+                except FileNotFoundError:
+                    pass
+                raise
             return
+
+    lock_refresh_stop = threading.Event()
+
+    def refresh_lock() -> None:
+        # Background refresher: while this run holds the lock,
+        # keep its timestamp fresh for the whole protected
+        # section. It touches the lock only while the file
+        # still carries OUR token; if the lock is gone or was
+        # taken over, it stops.
+        while not lock_refresh_stop.wait(
+                LOCK_STALE_SECONDS // 4):
+            try:
+                if lock_path.read_text().strip() == lock_token:
+                    os.utime(lock_path, None)
+                else:
+                    return
+            except FileNotFoundError:
+                return
 
     def touch_lock() -> None:
         # Refresh the lock timestamp, so a live holder never
@@ -124,11 +178,14 @@ Python:
     # Create the credentials directory BEFORE acquiring the
     # lock, so the lock file can be created inside it. The
     # whole first-run initialization then runs under the lock,
-    # and the finally clause releases the lock on every path —
-    # success, error or exit — so a failed run never leaves
-    # the project locked.
+    # and the finally clause stops the refresher and releases
+    # the lock on every path — success, error or exit — so a
+    # failed run never leaves the project locked.
     credentials_path.parent.mkdir(parents=True, exist_ok=True)
     acquire_lock()
+    refresher = threading.Thread(target=refresh_lock,
+                                 daemon=True)
+    refresher.start()
     try:
         # Before any job exists, prove the credentials
         # destination works: the create call returns the
@@ -176,6 +233,24 @@ Python:
                 + secrets.token_hex(4))
 
         def persist_credentials() -> None:
+            # Fencing first: re-read the lock immediately
+            # before the save. If it no longer carries OUR
+            # token, this run was taken over while it worked
+            # (it paused past the stale threshold and a waiter
+            # replaced its lock) — it must NOT overwrite the
+            # credentials the new holder is about to write, so
+            # it aborts instead.
+            try:
+                holder = lock_path.read_text().strip()
+            except FileNotFoundError:
+                holder = None
+            if holder != lock_token:
+                print("CREDENTIALS LOCK LOST — another run "
+                      "took over the lock while this run "
+                      "worked; this run will not save over "
+                      "that run's identity.", file=sys.stderr)
+                raise RuntimeError(
+                    "credentials lock lost to another run")
             # The same JSON save_credentials() writes
             # (client_id / client_secret), but through a temp
             # file that replaces the credentials file only
@@ -197,56 +272,105 @@ Python:
                           f)
             os.replace(path, credentials_path)
 
-        timer = acb.create_timer(
-            in_seconds=30 * 60,
-            message="Resume here: check the deploy result "
-                    "and continue.",
-            webhook_url=os.environ.get("ACB_WEBHOOK_URL"),
-        )
+        def save_credentials() -> None:
+            # Persist, with the recovery fallback — shared by
+            # the success path and the failed-create path
+            # below. If the save fails, the pair is written to
+            # a private recovery file and only its path is
+            # reported — the secret itself is never printed,
+            # because stderr usually lands in runner logs.
+            # The recovery file is published atomically:
+            # written under a build name first and renamed
+            # into place only once complete, so a failed write
+            # never leaves a partial file in the recovery
+            # namespace for the next run to adopt.
+            try:
+                persist_credentials()
+            except OSError:
+                recovery_path = credentials_path.with_name(
+                    credentials_path.name + ".recovery-"
+                    + secrets.token_hex(4))
+                while recovery_path.exists():
+                    recovery_path = credentials_path.with_name(
+                        credentials_path.name + ".recovery-"
+                        + secrets.token_hex(4))
+                try:
+                    build_path = fresh_tmp_path()
+                    try:
+                        fd = os.open(
+                            build_path,
+                            os.O_WRONLY | os.O_CREAT
+                            | os.O_EXCL, 0o600)
+                        with os.fdopen(fd, "w") as f:
+                            json.dump(
+                                {"client_id": acb.client_id,
+                                 "client_secret":
+                                     acb.client_secret}, f)
+                        os.replace(build_path, recovery_path)
+                    except BaseException:
+                        try:
+                            build_path.unlink()
+                        except FileNotFoundError:
+                            pass
+                        raise
+                    print("CREDENTIALS SAVE FAILED — the "
+                          "credentials were written to "
+                          + str(recovery_path) + " instead. "
+                          "Move that file to "
+                          + str(credentials_path) + " now, "
+                          "then delete any copy of it: it "
+                          "holds the one-time client secret.",
+                          file=sys.stderr)
+                except OSError:
+                    # Last resort: no private file could be
+                    # written at all, so the pair goes to
+                    # stderr after all — with this warning,
+                    # because the log now contains the secret
+                    # and must be treated as one.
+                    print("CREDENTIALS SAVE FAILED and no "
+                          "recovery file could be written — "
+                          "last resort: recover this client "
+                          "id and one-time secret from this "
+                          "log NOW and treat the log as a "
+                          "secret: " + acb.client_id + " / "
+                          + str(acb.client_secret),
+                          file=sys.stderr)
+                raise
+
+        try:
+            timer = acb.create_timer(
+                in_seconds=30 * 60,
+                message="Resume here: check the deploy result "
+                        "and continue.",
+                webhook_url=os.environ.get("ACB_WEBHOOK_URL"),
+            )
+        except Exception:
+            # The create call can fail AFTER the service has
+            # issued the identity: the client captures the
+            # secret from the error response before raising.
+            # Persist any captured identity first — the same
+            # save path, recovery rule included — and only
+            # then let the creation error propagate; otherwise
+            # the next run would mint a second identity and
+            # orphan the job this one may already have
+            # created.
+            if acb.client_secret:
+                try:
+                    save_credentials()
+                except Exception:
+                    pass  # the save path already reported
+                          # itself (recovery file or log
+                          # line); the creation error below is
+                          # the one to surface
+            raise
         touch_lock()
         # The create call returns the per-client secret; the
         # client captures it automatically. Persist id +
-        # secret together. If the save still fails, the pair
-        # is written to a private recovery file and only its
-        # path is reported — the secret itself is never
-        # printed, because stderr usually lands in runner
-        # logs.
-        try:
-            persist_credentials()
-        except OSError:
-            recovery_path = credentials_path.with_name(
-                credentials_path.name + ".recovery-"
-                + secrets.token_hex(4))
-            try:
-                fd = os.open(
-                    recovery_path,
-                    os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                with os.fdopen(fd, "w") as f:
-                    json.dump(
-                        {"client_id": acb.client_id,
-                         "client_secret": acb.client_secret}, f)
-                print("CREDENTIALS SAVE FAILED — the "
-                      "credentials were written to "
-                      + str(recovery_path) + " instead. Move "
-                      "that file to " + str(credentials_path)
-                      + " now, then delete any copy of it: it "
-                      "holds the one-time client secret.",
-                      file=sys.stderr)
-            except OSError:
-                # Last resort: no private file could be
-                # written at all, so the pair goes to stderr
-                # after all — with this warning, because the
-                # log now contains the secret and must be
-                # treated as one.
-                print("CREDENTIALS SAVE FAILED and no recovery "
-                      "file could be written — last resort: "
-                      "recover this client id and one-time "
-                      "secret from this log NOW and treat the "
-                      "log as a secret: " + acb.client_id
-                      + " / " + str(acb.client_secret),
-                      file=sys.stderr)
-            raise
+        # secret together.
+        save_credentials()
     finally:
+        lock_refresh_stop.set()
+        refresher.join()
         release_lock()
 
 TypeScript / LangChain.js (same service, native tools):
@@ -278,18 +402,27 @@ TypeScript / LangChain.js (same service, native tools):
 
     // Both examples use ONE lock protocol, described
     // identically in each. The lock is a file created
-    // exclusively (the "wx" flag here, O_EXCL in Python) that
-    // holds a random owner token: only the run whose token
-    // stands in the file holds the lock, and only that run
-    // may delete it. The holder refreshes the file's
-    // timestamp when it takes the lock and again after the
-    // job is created, so a live holder's lock always looks
-    // fresh. A lock whose timestamp has not moved for
-    // LOCK_STALE_MS is abandoned — its holder was killed —
-    // and a waiting run may remove it and retry the
-    // exclusive create (exactly one waiter wins). A live
-    // lock is never removed. The protocol needs nothing
-    // platform-specific, so it works the same everywhere.
+    // exclusively (the "wx" flag here, O_EXCL in Python)
+    // that holds a random owner token: only the run whose
+    // token stands in the file holds the lock, and only that
+    // run may delete it. While the lock is held, a
+    // background refresher keeps its timestamp fresh for
+    // the WHOLE protected section, however long any single
+    // step takes, so a live holder never looks abandoned. A
+    // lock whose timestamp has not moved for LOCK_STALE_MS
+    // is abandoned — its holder was killed — and a waiter
+    // takes it over ATOMICALLY: it renames the stale file
+    // to a unique name first (rename is atomic, so exactly
+    // one waiter wins the takeover), deletes only the
+    // renamed-away file, and retries the exclusive create.
+    // A waiter never deletes the lock path itself — the
+    // file standing there could already be a fresh, live
+    // lock. Before saving credentials, the holder re-reads
+    // the lock and aborts if the token is no longer its own
+    // (fencing), so a run that was taken over after a long
+    // pause cannot overwrite the new holder's identity. The
+    // protocol needs nothing platform-specific, so it
+    // works the same everywhere.
     const LOCK_STALE_MS = 120_000;
     const lockToken = randomBytes(8).toString("hex");
 
@@ -308,8 +441,23 @@ TypeScript / LangChain.js (same service, native tools):
             { flag: "wx", mode: 0o600 });
           return;
         } catch (e) {
-          if ((e as NodeJS.ErrnoException).code !== "EEXIST")
+          if ((e as NodeJS.ErrnoException).code !== "EEXIST") {
+            // The exclusive create may have succeeded before
+            // the token write failed: remove our own still-
+            // tokenless lock file — identified by its empty
+            // or token-only content — so the next run does
+            // not wait out the stale threshold on a lock
+            // nobody holds, then surface the error. (If the
+            // create itself failed, nothing of ours stands
+            // there and nothing is removed.)
+            try {
+              const content = await readFile(lockPath, "utf8");
+              if (content === ""
+                  || content.trim() === lockToken)
+                await rm(lockPath, { force: true });
+            } catch { /* nothing of ours stands there */ }
             throw e;
+          }
         }
         let ageMs: number;
         try {
@@ -318,9 +466,21 @@ TypeScript / LangChain.js (same service, native tools):
           continue; // released meanwhile; retry the create
         }
         if (ageMs > LOCK_STALE_MS) {
-          // Abandoned lock: remove it and retry the
-          // exclusive create.
-          await rm(lockPath, { force: true });
+          // Abandoned lock: take it over ATOMICALLY. Rename
+          // it to a unique name first — rename is atomic, so
+          // exactly one waiter wins the takeover; the losers
+          // start over. Only the renamed-away file is
+          // deleted, never the lock path itself: the file
+          // standing there could already be a fresh, live
+          // lock another waiter just created.
+          const graveyard = lockPath + ".stale-"
+            + randomBytes(4).toString("hex");
+          try {
+            await rename(lockPath, graveyard);
+          } catch {
+            continue; // another waiter took it over
+          }
+          await rm(graveyard, { force: true });
           continue;
         }
         if (Date.now() > deadline)
@@ -347,6 +507,31 @@ TypeScript / LangChain.js (same service, native tools):
             === lockToken)
           await rm(lockPath, { force: true });
       } catch { /* the lock is already gone */ }
+    }
+
+    // Background refresher: while this run holds the lock,
+    // keep its timestamp fresh for the WHOLE protected
+    // section, however long any single step takes. It
+    // touches the lock only while the file still carries
+    // OUR token; if the lock is gone or was taken over, it
+    // stops. Started right after the lock is taken, stopped
+    // in the finally clause.
+    let lockRefresher: ReturnType<typeof setInterval>
+      | undefined;
+    function startLockRefresher(): void {
+      lockRefresher = setInterval(() => {
+        void (async () => {
+          try {
+            if ((await readFile(lockPath, "utf8")).trim()
+                === lockToken)
+              await touchLock();
+          } catch { /* the lock is already gone */ }
+        })();
+      }, LOCK_STALE_MS / 4);
+    }
+    function stopLockRefresher(): void {
+      if (lockRefresher !== undefined)
+        clearInterval(lockRefresher);
     }
 
     async function pendingRecoveryPath():
@@ -394,6 +579,19 @@ TypeScript / LangChain.js (same service, native tools):
 
     async function persistCredentials(
         client: AgentCoffeeBreakClient): Promise<void> {
+      // Fencing first: re-read the lock immediately before
+      // the save. If it no longer carries OUR token, this
+      // run was taken over while it worked (it paused past
+      // the stale threshold and a waiter replaced its lock)
+      // — it must NOT overwrite the credentials the new
+      // holder is about to write, so it aborts instead.
+      let holder: string | null = null;
+      try {
+        holder = (await readFile(lockPath, "utf8")).trim();
+      } catch { /* the lock is gone — also not ours */ }
+      if (holder !== lockToken)
+        throw new Error("credentials lock lost to another "
+          + "run — not saving over its identity");
       // The temp file is created exclusively ("wx") under a
       // unique name with mode 0o600 — it did not exist a moment
       // before, so 0600 is its mode from birth and the secret
@@ -409,15 +607,74 @@ TypeScript / LangChain.js (same service, native tools):
       await rename(path, credentialsPath);
     }
 
+    async function saveCredentials(
+        client: AgentCoffeeBreakClient): Promise<void> {
+      // Persist, with the recovery fallback — shared by the
+      // success path and the failed-create path below. If
+      // the save fails, the pair is written to a private
+      // recovery file and only its path is reported — the
+      // secret itself is never printed, because console
+      // output usually lands in runner logs. The recovery
+      // file is published atomically: written under a build
+      // name first and renamed into place only once
+      // complete, so a failed write never leaves a partial
+      // file in the recovery namespace for the next run to
+      // adopt.
+      try {
+        await persistCredentials(client);
+      } catch (e) {
+        let recoveryPath = credentialsPath + ".recovery-"
+          + randomBytes(4).toString("hex");
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            await stat(recoveryPath);
+            recoveryPath = credentialsPath + ".recovery-"
+              + randomBytes(4).toString("hex");
+          } catch {
+            break; // the name is free
+          }
+        }
+        const buildPath = freshTmpPath();
+        try {
+          await writeFile(buildPath, JSON.stringify({
+            client_id: client.clientId,
+            client_secret: client.clientSecret,
+          }), { flag: "wx", mode: 0o600 });
+          await rename(buildPath, recoveryPath);
+          console.error("CREDENTIALS SAVE FAILED — the "
+            + "credentials were written to " + recoveryPath
+            + " instead. Move that file to "
+            + credentialsPath + " now, then delete any copy "
+            + "of it: it holds the one-time client secret.");
+        } catch {
+          await rm(buildPath, { force: true })
+            .catch(() => {});
+          // Last resort: no private file could be written
+          // at all, so the pair goes to the log after all —
+          // with this warning, because the log now contains
+          // the secret and must be treated as one.
+          console.error("CREDENTIALS SAVE FAILED and no "
+            + "recovery file could be written — last "
+            + "resort: recover this client id and one-time "
+            + "secret from this log NOW and treat the log "
+            + "as a secret: " + client.clientId + " / "
+            + client.clientSecret);
+        }
+        throw e;
+      }
+    }
+
     // Create the credentials directory BEFORE acquiring
     // the lock, so the lock file can be created inside it.
     // The whole first-run initialization then runs under
-    // the lock, and the finally clause releases the lock on
-    // every path — success, error or exit — so a failed run
-    // never leaves the project locked.
+    // the lock, and the finally clause stops the refresher
+    // and releases the lock on every path — success, error
+    // or exit — so a failed run never leaves the project
+    // locked.
     await mkdir(dirname(credentialsPath) || ".",
       { recursive: true });
     await acquireLock();
+    startLockRefresher();
     try {
       // Before any job exists, prove the credentials
       // destination works: the create call returns the client's
@@ -456,51 +713,43 @@ TypeScript / LangChain.js (same service, native tools):
       const credentials = await loadOrCreateCredentials();
       const client = new AgentCoffeeBreakClient(credentials);
       const tools = createAgentCoffeeBreakTools(client);
-      const timer = await client.createTimer({
-        in_seconds: 30 * 60,
-        message:
-          "Resume here: check the deploy result and continue.",
-        webhook_url: process.env.ACB_WEBHOOK_URL,
-      });
+      let timer;
+      try {
+        timer = await client.createTimer({
+          in_seconds: 30 * 60,
+          message:
+            "Resume here: check the deploy result and continue.",
+          webhook_url: process.env.ACB_WEBHOOK_URL,
+        });
+      } catch (e) {
+        // The create call can fail AFTER the service has
+        // issued the identity: the client captures the
+        // secret from the error response before throwing.
+        // Persist any captured identity first — the same
+        // save path, recovery rule included — and only then
+        // let the creation error propagate; otherwise the
+        // next run would mint a second identity and orphan
+        // the job this one may already have created.
+        if (client.clientSecret) {
+          try {
+            await saveCredentials(client);
+          } catch {
+            // The save path already reported itself
+            // (recovery file or log line); the creation
+            // error below is the one to surface.
+          }
+        }
+        throw e;
+      }
       await touchLock();
       // The create call returns the per-client secret; the
-      // client captures it as client.clientSecret. Persist id +
-      // secret together. If the save still fails, the pair is
-      // written to a private recovery file and only its path is
-      // reported — the secret itself is never printed, because
-      // console output usually lands in runner logs.
+      // client captures it as client.clientSecret. Persist
+      // id + secret together.
       if (client.clientSecret) {
-        try {
-          await persistCredentials(client);
-        } catch (e) {
-          const recoveryPath = credentialsPath + ".recovery-"
-            + randomBytes(4).toString("hex");
-          try {
-            await writeFile(recoveryPath, JSON.stringify({
-              client_id: client.clientId,
-              client_secret: client.clientSecret,
-            }), { flag: "wx", mode: 0o600 });
-            console.error("CREDENTIALS SAVE FAILED — the "
-              + "credentials were written to " + recoveryPath
-              + " instead. Move that file to "
-              + credentialsPath + " now, then delete any copy "
-              + "of it: it holds the one-time client secret.");
-          } catch {
-            // Last resort: no private file could be written
-            // at all, so the pair goes to the log after all —
-            // with this warning, because the log now contains
-            // the secret and must be treated as one.
-            console.error("CREDENTIALS SAVE FAILED and no "
-              + "recovery file could be written — last "
-              + "resort: recover this client id and one-time "
-              + "secret from this log NOW and treat the log "
-              + "as a secret: " + client.clientId + " / "
-              + client.clientSecret);
-          }
-          throw e;
-        }
+        await saveCredentials(client);
       }
     } finally {
+      stopLockRefresher();
       await releaseLock();
     }
 
@@ -538,21 +787,33 @@ concurrent first run waits and then reloads the one identity
 instead of minting a second) using ONE lock protocol in both
 examples: a lock file created exclusively, holding a random
 owner token, released only by the run whose token it carries;
-the holder refreshes the lock's timestamp during the section,
-so a lock left unmoved for 120 seconds is abandoned and may be
-taken over by a waiter, while a live lock is never removed.
+a background refresher keeps the lock's timestamp fresh for
+the whole section, so a lock left unmoved for 120 seconds is
+abandoned, and a waiter takes it over atomically — renaming
+the stale file to a unique name, which exactly one waiter
+wins — and never deletes the lock path itself, so a fresh,
+live lock cannot be removed by mistake; before saving, the
+holder re-reads the lock and aborts if the token is no
+longer its own, so a taken-over run cannot overwrite the new
+holder's identity.
 They write through a uniquely named temp file created
 exclusively at mode 0600 (private from birth, and a predictable
 temp path that a checkout could pre-plant as a symlink is
 never followed), publish it atomically by rename, and treat
 only a missing file as a first run — a credentials file that
 exists but cannot be read or parsed is an error to surface and
-recover, never a reason to mint a new identity. If the save
+recover, never a reason to mint a new identity. If the create call
+fails after the service has issued the identity, the examples
+first persist the identity captured from the error response,
+and only then let the error propagate. If the save
 still fails, the examples write the id + secret pair to a
-private recovery file and report only its path — the secret
-itself is never printed to a log — and while a recovery file
-exists, both examples refuse to mint a new identity and
-instruct the adopter to adopt the recovery file first.
+private recovery file — published atomically, written under
+a build name and renamed into place only once complete, so
+no partial recovery file is ever left behind — and report
+only its path — the secret itself is never printed to a log
+— and while a recovery file exists, both examples refuse to
+mint a new identity and instruct the adopter to adopt the
+recovery file first.
 
 ## Rules when applying this pattern
 
