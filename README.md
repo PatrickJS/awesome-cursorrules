@@ -212,6 +212,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### Testing
 
+- [Mocktrap Anti-Fake-Tests](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/mocktrap-anti-fake-tests-cursorrules-prompt-file.mdc) - Prevent AI agents from skipping tests, self-mocking code under test, or weakening assertions (pairs with the open-source [mocktrap](https://github.com/realUdachnik/mocktrap) Rust hook).
 - [Cypress API Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/cypress-api-testing-cursorrules-prompt-file.mdc) - Cypress development with API testing.
 - [Cypress Accessibility Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/cypress-accessibility-testing-cursorrules-prompt-file.mdc) - Cypress development with accessibility testing.
 - [Cypress Defect Tracking](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/cypress-defect-tracking-cursorrules-prompt-file.mdc) - Cypress development with defect tracking.
