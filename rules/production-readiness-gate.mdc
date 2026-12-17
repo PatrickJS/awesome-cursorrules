@@ -1,0 +1,52 @@
+---
+description: Production-readiness gate for AI coding agents before merge or deploy, including secrets scan, risky-command checks, lint/typecheck/tests, and accessibility hygiene
+globs: **/*
+alwaysApply: false
+---
+
+# Production Readiness Gate
+
+Use this rule before merging, deploying, or marking an AI-generated change as ready. Treat production as a live environment: prefer small, reversible changes and verify with evidence.
+
+## 1. Run a Local Hygiene Gate First
+
+If the project uses Soloknuckle (`npx soloknuckle@latest` or `npm install -g soloknuckle`), run:
+
+```bash
+npx -y soloknuckle@latest check --strict
+```
+
+If the task involves shell commands, check them against the forbidden patterns below before execution, even if Soloknuckle reports that the command is allowed. For a fixed, trusted example:
+
+```bash
+npx -y soloknuckle@latest intercept -- 'git status --short'
+```
+
+For dynamic command text, pass it as a separate process argument with shell interpretation disabled. Do not interpolate untrusted input into shell source.
+
+If Soloknuckle is not installed, run equivalent checks manually (secrets scan, forbidden patterns, lint, typecheck, tests, accessibility). Do not skip the gate because a tool is missing.
+
+## 2. Block on High-Risk Findings
+
+- **Secrets/credentials:** No API keys, tokens, private keys, passwords, or `.env` secrets in code, logs, tests, or diffs.
+- **Risky commands/patterns:** No `curl | bash`, destructive `rm -rf` on broad paths, force-push to main, or unsafe eval/exec with untrusted input.
+- **Broken quality gates:** Lint, typecheck, and tests must pass for changed code. If a check cannot run, report the exact blocker.
+- **Accessibility regressions:** Interactive UI needs labels, keyboard access, visible focus, and non-color-only status.
+
+## 3. Production Safety Checks
+
+- Confirm the change is behind a feature flag or has a rollback path when risk is non-trivial.
+- Do not commit directly to production/main branches; use a feature branch and PR.
+- Validate config/env assumptions explicitly; never guess missing secrets.
+- For data changes, prefer additive migrations and verify read/write paths.
+- For UI changes, test the real user flow locally (happy path + one failure path).
+
+## 4. Evidence Required in Final Response
+
+Report:
+- Commands run and pass/fail result.
+- Files changed and why.
+- Remaining risks or checks not run.
+- Rollback/flag status for risky changes.
+
+Do not claim "ready" or "safe" without command output or an explicit reason a check was skipped.

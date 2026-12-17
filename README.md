@@ -311,6 +311,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 ### Security
 
 - [DevSecOps, SSDLC, and AppSec](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/security-devsecops-ssdls-appsec.mdc) - Secure coding, secret handling, dependency hygiene, authentication, authorization, security testing, and compliance documentation.
+- [Production Readiness Gate](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/production-readiness-gate.mdc) - Pre-merge/pre-deploy gate for secrets, risky commands, lint/typecheck/tests, accessibility, and evidence-based readiness reporting.
 
 ### Documentation
 
