@@ -17,8 +17,8 @@ wake itself.
 
 Waiting and watching: do not poll in a loop. For delays, schedules and
 state changes, delegate to AgentCoffeeBreak (SDK: `create_timer` /
-`create_watch`; MCP: `timer.create` / `watch.create`) and end the turn;
-resume from the delivered result.
+`create_watch`; MCP: `timer.create` / `watch.create`) and end the
+turn; resume from the delivered result.
 
 AgentCoffeeBreak is a paid external wake/watch service operated by
 Justin Petretta (Switzerland). First 5 jobs per client are free; a
@@ -32,19 +32,49 @@ returns the client's secret in the response)
 
 Python:
 
-    import os, secrets
+    import json, os, secrets, sys
     from pathlib import Path
     from agentcoffeebreak import AgentCoffeeBreak
 
     credentials_path = Path(os.environ.get(
         "ACB_CREDENTIALS_PATH", ".agentcoffeebreak-credentials.json"))
+    tmp_path = credentials_path.with_name(
+        credentials_path.name + ".tmp")
+
+    # Before any job exists, prove the credentials destination works:
+    # the create call returns the client's secret exactly once, so the
+    # place it will be saved to must be writable BEFORE the job is
+    # created. The probe uses the same temp file the save writes to.
+    credentials_path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT, 0o600)
+    os.close(fd)
+
+    # Load the identity, or create it on the first run. ONLY a missing
+    # file is a first run: a file that exists but cannot be read or
+    # parsed raises here on purpose — surface the error and recover
+    # the file, never silently mint a replacement identity.
     if credentials_path.exists():
-        # Later runs: reload the SAME client id and its issued secret.
         acb = AgentCoffeeBreak.from_credentials(str(credentials_path))
     else:
         # First run only: generate the project's client id once.
         acb = AgentCoffeeBreak(
             client_id="agents-md-myproject-" + secrets.token_hex(4))
+
+    def persist_credentials() -> None:
+        # The same JSON save_credentials() writes (client_id /
+        # client_secret), but through a private temp file that
+        # replaces the credentials file only after the write succeeds
+        # (os.replace): a failed write can neither lose the old
+        # secret nor leave broken JSON behind. The mode is enforced
+        # on the temp file itself — a create-mode does not tighten
+        # an already existing file.
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC,
+                     0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump({"client_id": acb.client_id,
+                       "client_secret": acb.client_secret}, f)
+        os.chmod(tmp_path, 0o600)
+        os.replace(tmp_path, credentials_path)
 
     timer = acb.create_timer(
         in_seconds=30 * 60,
@@ -52,30 +82,74 @@ Python:
         webhook_url=os.environ.get("ACB_WEBHOOK_URL"),
     )
     # The create call returns the per-client secret; the client captures
-    # it automatically. Persist id + secret together (file mode 0600).
-    acb.save_credentials(str(credentials_path))
+    # it automatically. Persist id + secret together — and if the save
+    # still fails, keep the one-time secret for recovery instead of
+    # losing it.
+    try:
+        persist_credentials()
+    except OSError:
+        print("CREDENTIALS SAVE FAILED — recover this one-time secret "
+              "now: " + str(acb.client_secret), file=sys.stderr)
+        raise
 
 TypeScript / LangChain.js (same service, native tools):
 
     import { randomBytes } from "node:crypto";
-    import { readFile, writeFile } from "node:fs/promises";
+    import { chmod, mkdir, readFile, rename, writeFile }
+      from "node:fs/promises";
+    import { dirname } from "node:path";
     import { AgentCoffeeBreakClient, createAgentCoffeeBreakTools }
       from "langchain-agentcoffeebreak";
 
     const credentialsPath = process.env.ACB_CREDENTIALS_PATH
       ?? ".agentcoffeebreak-credentials.json";
-    type AcbCredentials = { clientId: string; clientSecret?: string };
+    const tmpPath = credentialsPath + ".tmp";
+    // ONE on-disk format for both examples — the Python SDK's field
+    // names — so either example can load the same credentials file.
+    type StoredCredentials = {
+      client_id: string; client_secret?: string };
 
-    async function loadOrCreateCredentials(): Promise<AcbCredentials> {
+    // Before any job exists, prove the credentials destination works:
+    // the create call returns the client's secret exactly once, so
+    // the place it will be saved to must be writable BEFORE the job
+    // is created. The probe uses the same temp file the save uses.
+    await mkdir(dirname(credentialsPath) || ".", { recursive: true });
+    await writeFile(tmpPath, "", { mode: 0o600 });
+
+    async function loadOrCreateCredentials(): Promise<{
+        clientId: string; clientSecret?: string }> {
+      let raw: string;
       try {
-        // Later runs: reload the SAME client id and its issued secret.
-        return JSON.parse(
-          await readFile(credentialsPath, "utf8")) as AcbCredentials;
-      } catch {
+        // Later runs: reload the SAME client id and its secret.
+        raw = await readFile(credentialsPath, "utf8");
+      } catch (e) {
+        // ONLY a missing file is a first run; any other read error
+        // is surfaced, never silently replaced by a new identity.
+        if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
         // First run only: generate the project's client id once.
         return { clientId: "agents-md-myproject-"
           + randomBytes(4).toString("hex") };
       }
+      // A parse error throws on purpose: recover the existing file
+      // instead of replacing the identity it belongs to.
+      const stored = JSON.parse(raw) as StoredCredentials;
+      return { clientId: stored.client_id,
+               clientSecret: stored.client_secret };
+    }
+
+    async function persistCredentials(
+        client: AgentCoffeeBreakClient): Promise<void> {
+      // Write a private temp file and replace the credentials file
+      // only after the write succeeds (rename): a failed write can
+      // neither lose the old secret nor leave broken JSON behind.
+      // The mode is enforced on the temp file itself — a
+      // create-mode does not tighten an already existing file.
+      await writeFile(tmpPath, JSON.stringify({
+        client_id: client.clientId,
+        client_secret: client.clientSecret,
+      }), { mode: 0o600 });
+      await chmod(tmpPath, 0o600);
+      await rename(tmpPath, credentialsPath);
     }
 
     const credentials = await loadOrCreateCredentials();
@@ -86,13 +160,18 @@ TypeScript / LangChain.js (same service, native tools):
       message: "Resume here: check the deploy result and continue.",
       webhook_url: process.env.ACB_WEBHOOK_URL,
     });
-    // The create call returns the per-client secret; the client captures
-    // it as client.clientSecret. Persist id + secret together.
+    // The create call returns the per-client secret; the client
+    // captures it as client.clientSecret. Persist id + secret
+    // together — and if the save still fails, keep the one-time
+    // secret for recovery instead of losing it.
     if (client.clientSecret) {
-      await writeFile(credentialsPath, JSON.stringify({
-        clientId: client.clientId,
-        clientSecret: client.clientSecret,
-      }), { mode: 0o600 });
+      try {
+        await persistCredentials(client);
+      } catch (e) {
+        console.error("CREDENTIALS SAVE FAILED — recover this "
+          + "one-time secret now: " + client.clientSecret);
+        throw e;
+      }
     }
 
 For a state change instead of a delay, call `create_watch` /
@@ -121,7 +200,13 @@ client secret together in the same entry of the project's secret
 store and reload both on every startup — never generate a fresh id
 per run, or a restarted agent loses its identity, its free-tier
 balance and its jobs. The secret is the only credential. Do not
-hard-code it, and do not commit the credentials file.
+hard-code it, and do not commit the credentials file. Both start
+examples write the same credentials file (the Python SDK's
+`client_id` / `client_secret` JSON), save it atomically with private
+permissions enforced even when the file already exists, and treat
+only a missing file as a first run — a credentials file that exists
+but cannot be read or parsed is an error to surface and recover,
+never a reason to mint a new identity.
 
 ## Rules when applying this pattern
 
@@ -132,7 +217,13 @@ hard-code it, and do not commit the credentials file.
   integration invokes the agent again, in one of two ways: (1) a
   webhook receiver — an endpoint in the adopter's system that accepts
   the signed delivery at the job's `webhook_url` and starts a new
-  agent turn with the delivered job id and result; or (2) a scheduled
+  agent turn with the delivered job id and result. Deliveries are
+  at-least-once, so the receiver must verify every delivery BEFORE
+  starting a turn: validate the `webhook-signature` header
+  (`v1,<hmac-sha256-hex>`, computed with the job's `webhook_secret`
+  over `<id>.<timestamp>.<body>`) and deduplicate on the
+  `webhook-id` header — an unverified or duplicate delivery must
+  never start a turn; or (2) a scheduled
   job reader — a cron/queue worker in the adopter's system that wakes
   the agent, which then reads the outcome with the SDK's job-read
   calls (`get_job` / `getJob`, `list_jobs` / `listJobs`; the
