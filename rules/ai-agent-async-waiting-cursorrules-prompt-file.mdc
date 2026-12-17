@@ -32,8 +32,7 @@ returns the client's secret in the response)
 
 Python:
 
-    import fcntl
-    import json, os, secrets, sys
+    import json, os, secrets, sys, time
     from pathlib import Path
     from agentcoffeebreak import AgentCoffeeBreak
 
@@ -41,6 +40,7 @@ Python:
         "ACB_CREDENTIALS_PATH", ".agentcoffeebreak-credentials.json"))
     lock_path = credentials_path.with_name(
         credentials_path.name + ".lock")
+    LOCK_STALE_SECONDS = 120
 
     def fresh_tmp_path() -> Path:
         # A unique temp name per write. Temp files below are
@@ -50,110 +50,211 @@ Python:
         return credentials_path.with_name(
             credentials_path.name + ".tmp-" + secrets.token_hex(4))
 
-    # Serialize the first-run initialization per project: this OS
-    # file lock is held across the destination probe, the identity
-    # load-or-create, the job creation and the credential save, so
-    # two first runs starting together cannot each mint an identity
-    # and create a job — the run that waits reloads the identity
-    # the first run saved. The lock is released when the
-    # descriptor closes, including on process exit.
-    credentials_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_fd = os.open(lock_path, os.O_WRONLY | os.O_CREAT, 0o600)
-    fcntl.flock(lock_fd, fcntl.LOCK_EX)
+    # Both examples use ONE lock protocol, described identically
+    # in each. The lock is a file created exclusively (O_EXCL
+    # here, the "wx" flag in TypeScript) that holds a random
+    # owner token: only the run whose token stands in the file
+    # holds the lock, and only that run may delete it. The
+    # holder refreshes the file's timestamp when it takes the
+    # lock and again after the job is created, so a live
+    # holder's lock always looks fresh. A lock whose timestamp
+    # has not moved for LOCK_STALE_SECONDS is abandoned — its
+    # holder was killed — and a waiting run may remove it and
+    # retry the exclusive create (exactly one waiter wins). A
+    # live lock is never removed. The protocol needs nothing
+    # platform-specific, so it works the same everywhere.
+    lock_token = secrets.token_hex(8)
 
-    # Before any job exists, prove the credentials destination
-    # works: the create call returns the client's secret exactly
-    # once, so the place it will be saved to must be writable
-    # BEFORE the job is created. The probe uses the same exclusive
-    # creation as the save itself.
-    probe_path = fresh_tmp_path()
-    fd = os.open(probe_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
-                 0o600)
-    os.close(fd)
-    probe_path.unlink()
+    def acquire_lock() -> None:
+        deadline = time.time() + LOCK_STALE_SECONDS + 10
+        while True:
+            try:
+                fd = os.open(lock_path,
+                             os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                             0o600)
+            except FileExistsError:
+                try:
+                    age = (time.time()
+                           - os.stat(lock_path).st_mtime)
+                except FileNotFoundError:
+                    continue  # released meanwhile; retry
+                if age > LOCK_STALE_SECONDS:
+                    # Abandoned lock: remove it and retry the
+                    # exclusive create.
+                    try:
+                        lock_path.unlink()
+                    except FileNotFoundError:
+                        pass
+                    continue
+                if time.time() > deadline:
+                    raise RuntimeError(
+                        "could not acquire the credentials lock")
+                time.sleep(0.05)
+                continue
+            with os.fdopen(fd, "w") as f:
+                f.write(lock_token)
+            return
 
-    # Load the identity, or create it on the first run. ONLY a
-    # missing file is a first run: a file that exists but cannot
-    # be read or parsed raises here on purpose — surface the
-    # error and recover the file, never silently mint a
-    # replacement identity.
-    if credentials_path.exists():
-        acb = AgentCoffeeBreak.from_credentials(str(credentials_path))
-    else:
-        # First run only: generate the project's client id once.
-        acb = AgentCoffeeBreak(
-            client_id="agents-md-myproject-" + secrets.token_hex(4))
-
-    def persist_credentials() -> None:
-        # The same JSON save_credentials() writes (client_id /
-        # client_secret), but through a temp file that replaces
-        # the credentials file only after the write succeeds
-        # (os.replace): a failed write can neither lose the old
-        # secret nor leave broken JSON behind. The temp file is
-        # created exclusively (O_EXCL) under a unique name with
-        # mode 0600 — it did not exist a moment before, so 0600
-        # is its mode from birth and the secret never sits in a
-        # readable file; no chmod after the fact is needed.
-        path = fresh_tmp_path()
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
-                     0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump({"client_id": acb.client_id,
-                       "client_secret": acb.client_secret}, f)
-        os.replace(path, credentials_path)
-
-    timer = acb.create_timer(
-        in_seconds=30 * 60,
-        message="Resume here: check the deploy result and continue.",
-        webhook_url=os.environ.get("ACB_WEBHOOK_URL"),
-    )
-    # The create call returns the per-client secret; the client
-    # captures it automatically. Persist id + secret together. If
-    # the save still fails, the pair is written to a private
-    # recovery file and only its path is reported — the secret
-    # itself is never printed, because stderr usually lands in
-    # runner logs.
-    try:
-        persist_credentials()
-    except OSError:
-        recovery_path = credentials_path.with_name(
-            credentials_path.name + ".recovery-"
-            + secrets.token_hex(4))
+    def touch_lock() -> None:
+        # Refresh the lock timestamp, so a live holder never
+        # looks abandoned during the protected section.
         try:
-            fd = os.open(recovery_path,
+            os.utime(lock_path, None)
+        except FileNotFoundError:
+            pass
+
+    def release_lock() -> None:
+        # Delete the lock file only while it still carries OUR
+        # token — never remove another run's lock.
+        try:
+            if lock_path.read_text().strip() == lock_token:
+                lock_path.unlink()
+        except FileNotFoundError:
+            pass
+
+    def pending_recovery_path():
+        # A recovery file from a failed first save (further
+        # below) holds an identity that was already used to
+        # create a job. While one exists, no new identity may
+        # be minted.
+        matches = sorted(credentials_path.parent.glob(
+            credentials_path.name + ".recovery-*"))
+        return matches[0] if matches else None
+
+    # Create the credentials directory BEFORE acquiring the
+    # lock, so the lock file can be created inside it. The
+    # whole first-run initialization then runs under the lock,
+    # and the finally clause releases the lock on every path —
+    # success, error or exit — so a failed run never leaves
+    # the project locked.
+    credentials_path.parent.mkdir(parents=True, exist_ok=True)
+    acquire_lock()
+    try:
+        # Before any job exists, prove the credentials
+        # destination works: the create call returns the
+        # client's secret exactly once, so the place it will
+        # be saved to must be writable BEFORE the job is
+        # created. The probe uses the same exclusive creation
+        # as the save itself.
+        probe_path = fresh_tmp_path()
+        fd = os.open(probe_path,
+                     os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(fd)
+        probe_path.unlink()
+
+        # A pending recovery blocks any new identity: the
+        # recovery file holds the identity a failed first save
+        # already used to create a job, so minting a fresh one
+        # here would orphan that job. Adopt the recovery file
+        # first (its path is named, never its contents).
+        if not credentials_path.exists():
+            recovery = pending_recovery_path()
+            if recovery is not None:
+                print("CREDENTIALS RECOVERY PENDING — "
+                      + str(recovery) + " holds the identity a "
+                      "failed first save already used to create "
+                      "a job. Move that file to "
+                      + str(credentials_path) + " first, then "
+                      "delete any copy of it; no new identity "
+                      "will be created while it exists.",
+                      file=sys.stderr)
+                raise SystemExit(1)
+
+        # Load the identity, or create it on the first run.
+        # ONLY a missing file is a first run: a file that
+        # exists but cannot be read or parsed raises here on
+        # purpose — surface the error and recover the file,
+        # never silently mint a replacement identity.
+        if credentials_path.exists():
+            acb = AgentCoffeeBreak.from_credentials(
+                str(credentials_path))
+        else:
+            # First run only: generate the project's client
+            # id once.
+            acb = AgentCoffeeBreak(
+                client_id="agents-md-myproject-"
+                + secrets.token_hex(4))
+
+        def persist_credentials() -> None:
+            # The same JSON save_credentials() writes
+            # (client_id / client_secret), but through a temp
+            # file that replaces the credentials file only
+            # after the write succeeds (os.replace): a failed
+            # write can neither lose the old secret nor leave
+            # broken JSON behind. The temp file is created
+            # exclusively (O_EXCL) under a unique name with
+            # mode 0600 — it did not exist a moment before, so
+            # 0600 is its mode from birth and the secret never
+            # sits in a readable file; no chmod after the fact
+            # is needed.
+            path = fresh_tmp_path()
+            fd = os.open(path,
                          os.O_WRONLY | os.O_CREAT | os.O_EXCL,
                          0o600)
             with os.fdopen(fd, "w") as f:
                 json.dump({"client_id": acb.client_id,
-                           "client_secret": acb.client_secret}, f)
-            print("CREDENTIALS SAVE FAILED — the credentials "
-                  "were written to " + str(recovery_path)
-                  + " instead. Move that file to "
-                  + str(credentials_path) + " now, then delete "
-                  "any copy of it: it holds the one-time client "
-                  "secret.", file=sys.stderr)
-        except OSError:
-            # Last resort: no private file could be written at
-            # all, so the pair goes to stderr after all — with
-            # this warning, because the log now contains the
-            # secret and must be treated as one.
-            print("CREDENTIALS SAVE FAILED and no recovery file "
-                  "could be written — last resort: recover this "
-                  "client id and one-time secret from this log "
-                  "NOW and treat the log as a secret: "
-                  + acb.client_id + " / "
-                  + str(acb.client_secret), file=sys.stderr)
-        raise
+                           "client_secret": acb.client_secret},
+                          f)
+            os.replace(path, credentials_path)
 
-    fcntl.flock(lock_fd, fcntl.LOCK_UN)
-    os.close(lock_fd)
+        timer = acb.create_timer(
+            in_seconds=30 * 60,
+            message="Resume here: check the deploy result "
+                    "and continue.",
+            webhook_url=os.environ.get("ACB_WEBHOOK_URL"),
+        )
+        touch_lock()
+        # The create call returns the per-client secret; the
+        # client captures it automatically. Persist id +
+        # secret together. If the save still fails, the pair
+        # is written to a private recovery file and only its
+        # path is reported — the secret itself is never
+        # printed, because stderr usually lands in runner
+        # logs.
+        try:
+            persist_credentials()
+        except OSError:
+            recovery_path = credentials_path.with_name(
+                credentials_path.name + ".recovery-"
+                + secrets.token_hex(4))
+            try:
+                fd = os.open(
+                    recovery_path,
+                    os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    json.dump(
+                        {"client_id": acb.client_id,
+                         "client_secret": acb.client_secret}, f)
+                print("CREDENTIALS SAVE FAILED — the "
+                      "credentials were written to "
+                      + str(recovery_path) + " instead. Move "
+                      "that file to " + str(credentials_path)
+                      + " now, then delete any copy of it: it "
+                      "holds the one-time client secret.",
+                      file=sys.stderr)
+            except OSError:
+                # Last resort: no private file could be
+                # written at all, so the pair goes to stderr
+                # after all — with this warning, because the
+                # log now contains the secret and must be
+                # treated as one.
+                print("CREDENTIALS SAVE FAILED and no recovery "
+                      "file could be written — last resort: "
+                      "recover this client id and one-time "
+                      "secret from this log NOW and treat the "
+                      "log as a secret: " + acb.client_id
+                      + " / " + str(acb.client_secret),
+                      file=sys.stderr)
+            raise
+    finally:
+        release_lock()
 
 TypeScript / LangChain.js (same service, native tools):
 
     import { randomBytes } from "node:crypto";
-    import { mkdir, readFile, rename, rm, writeFile }
-      from "node:fs/promises";
-    import { dirname } from "node:path";
+    import { mkdir, readFile, readdir, rename, rm, stat,
+      utimes, writeFile } from "node:fs/promises";
+    import { basename, dirname, join } from "node:path";
     import { AgentCoffeeBreakClient, createAgentCoffeeBreakTools }
       from "langchain-agentcoffeebreak";
 
@@ -175,24 +276,96 @@ TypeScript / LangChain.js (same service, native tools):
         + randomBytes(4).toString("hex");
     }
 
+    // Both examples use ONE lock protocol, described
+    // identically in each. The lock is a file created
+    // exclusively (the "wx" flag here, O_EXCL in Python) that
+    // holds a random owner token: only the run whose token
+    // stands in the file holds the lock, and only that run
+    // may delete it. The holder refreshes the file's
+    // timestamp when it takes the lock and again after the
+    // job is created, so a live holder's lock always looks
+    // fresh. A lock whose timestamp has not moved for
+    // LOCK_STALE_MS is abandoned — its holder was killed —
+    // and a waiting run may remove it and retry the
+    // exclusive create (exactly one waiter wins). A live
+    // lock is never removed. The protocol needs nothing
+    // platform-specific, so it works the same everywhere.
+    const LOCK_STALE_MS = 120_000;
+    const lockToken = randomBytes(8).toString("hex");
+
     async function acquireLock(): Promise<void> {
-      // Serialize the first-run initialization per project: the
-      // lock is a file created exclusively ("wx"), so exactly
-      // one run holds it; every other run waits and then
-      // reloads the identity the holder saved instead of
-      // minting a second one.
-      for (let attempt = 0; attempt < 200; attempt++) {
+      // Serialize the first-run initialization per project:
+      // the lock is held across the destination probe, the
+      // identity load-or-create, the job creation and the
+      // credential save, so two first runs starting together
+      // cannot each mint an identity and create a job — the
+      // run that waits reloads the identity the first run
+      // saved.
+      const deadline = Date.now() + LOCK_STALE_MS + 10_000;
+      for (;;) {
         try {
-          await writeFile(lockPath, "",
+          await writeFile(lockPath, lockToken,
             { flag: "wx", mode: 0o600 });
           return;
         } catch (e) {
           if ((e as NodeJS.ErrnoException).code !== "EEXIST")
             throw e;
-          await new Promise((r) => setTimeout(r, 50));
         }
+        let ageMs: number;
+        try {
+          ageMs = Date.now() - (await stat(lockPath)).mtimeMs;
+        } catch {
+          continue; // released meanwhile; retry the create
+        }
+        if (ageMs > LOCK_STALE_MS) {
+          // Abandoned lock: remove it and retry the
+          // exclusive create.
+          await rm(lockPath, { force: true });
+          continue;
+        }
+        if (Date.now() > deadline)
+          throw new Error(
+            "could not acquire the credentials lock");
+        await new Promise((r) => setTimeout(r, 50));
       }
-      throw new Error("could not acquire the credentials lock");
+    }
+
+    async function touchLock(): Promise<void> {
+      // Refresh the lock timestamp, so a live holder never
+      // looks abandoned during the protected section.
+      const now = new Date();
+      try {
+        await utimes(lockPath, now, now);
+      } catch { /* the lock is already gone */ }
+    }
+
+    async function releaseLock(): Promise<void> {
+      // Delete the lock file only while it still carries
+      // OUR token — never remove another run's lock.
+      try {
+        if ((await readFile(lockPath, "utf8")).trim()
+            === lockToken)
+          await rm(lockPath, { force: true });
+      } catch { /* the lock is already gone */ }
+    }
+
+    async function pendingRecoveryPath():
+        Promise<string | null> {
+      // A recovery file from a failed first save (further
+      // below) holds an identity that was already used to
+      // create a job. While one exists, no new identity may
+      // be minted.
+      const dir = dirname(credentialsPath) || ".";
+      const prefix = basename(credentialsPath) + ".recovery-";
+      let entries: string[];
+      try {
+        entries = await readdir(dir);
+      } catch {
+        return null;
+      }
+      const hit = entries
+        .filter((name) => name.startsWith(prefix)).sort()[0];
+      return hit ? join(dir, hit) : null;
     }
 
     async function loadOrCreateCredentials(): Promise<{
@@ -236,9 +409,14 @@ TypeScript / LangChain.js (same service, native tools):
       await rename(path, credentialsPath);
     }
 
-    // The lock is held across the destination probe, the
-    // identity load-or-create, the job creation and the
-    // credential save.
+    // Create the credentials directory BEFORE acquiring
+    // the lock, so the lock file can be created inside it.
+    // The whole first-run initialization then runs under
+    // the lock, and the finally clause releases the lock on
+    // every path — success, error or exit — so a failed run
+    // never leaves the project locked.
+    await mkdir(dirname(credentialsPath) || ".",
+      { recursive: true });
     await acquireLock();
     try {
       // Before any job exists, prove the credentials
@@ -246,12 +424,34 @@ TypeScript / LangChain.js (same service, native tools):
       // secret exactly once, so the place it will be saved to
       // must be writable BEFORE the job is created. The probe
       // uses the same exclusive creation as the save itself.
-      await mkdir(dirname(credentialsPath) || ".",
-        { recursive: true });
       const probePath = freshTmpPath();
       await writeFile(probePath, "",
         { flag: "wx", mode: 0o600 });
       await rm(probePath, { force: true });
+
+      // A pending recovery blocks any new identity: the
+      // recovery file holds the identity a failed first save
+      // already used to create a job, so minting a fresh one
+      // here would orphan that job. Adopt the recovery file
+      // first (its path is named, never its contents).
+      let credentialsExist = true;
+      try {
+        await stat(credentialsPath);
+      } catch {
+        credentialsExist = false;
+      }
+      if (!credentialsExist) {
+        const recovery = await pendingRecoveryPath();
+        if (recovery) {
+          console.error("CREDENTIALS RECOVERY PENDING — "
+            + recovery + " holds the identity a failed first "
+            + "save already used to create a job. Move that "
+            + "file to " + credentialsPath + " first, then "
+            + "delete any copy of it; no new identity will "
+            + "be created while it exists.");
+          throw new Error("credentials recovery pending");
+        }
+      }
 
       const credentials = await loadOrCreateCredentials();
       const client = new AgentCoffeeBreakClient(credentials);
@@ -262,6 +462,7 @@ TypeScript / LangChain.js (same service, native tools):
           "Resume here: check the deploy result and continue.",
         webhook_url: process.env.ACB_WEBHOOK_URL,
       });
+      await touchLock();
       // The create call returns the per-client secret; the
       // client captures it as client.clientSecret. Persist id +
       // secret together. If the save still fails, the pair is
@@ -300,7 +501,7 @@ TypeScript / LangChain.js (same service, native tools):
         }
       }
     } finally {
-      await rm(lockPath, { force: true });
+      await releaseLock();
     }
 
 For a state change instead of a delay, call `create_watch` /
@@ -329,21 +530,29 @@ client secret together in the same entry of the project's secret
 store and reload both on every startup — never generate a fresh id
 per run, or a restarted agent loses its identity, its free-tier
 balance and its jobs. The secret is the only credential. Do not
-hard-code it, and do not commit the credentials file. Both start
-examples write the same credentials file (the Python SDK's
-`client_id` / `client_secret` JSON), serialize the whole first-run
-initialization under a per-project lock (existence check, job
-creation and credential save — a concurrent first run waits and
-then reloads the one identity instead of minting a second), write
-through a uniquely named temp file created exclusively at mode
-0600 (private from birth, and a predictable temp path that a
-checkout could pre-plant as a symlink is never followed), publish
-it atomically by rename, and treat only a missing file as a first
-run — a credentials file that exists but cannot be read or parsed
-is an error to surface and recover, never a reason to mint a new
-identity. If the save still fails, the examples write the id +
-secret pair to a private recovery file and report only its path —
-the secret itself is never printed to a log.
+hard-code it, and do not commit the credentials file. Both start examples write the same credentials file (the
+Python SDK's `client_id` / `client_secret` JSON), serialize the
+whole first-run initialization under a per-project lock
+(existence check, job creation and credential save — a
+concurrent first run waits and then reloads the one identity
+instead of minting a second) using ONE lock protocol in both
+examples: a lock file created exclusively, holding a random
+owner token, released only by the run whose token it carries;
+the holder refreshes the lock's timestamp during the section,
+so a lock left unmoved for 120 seconds is abandoned and may be
+taken over by a waiter, while a live lock is never removed.
+They write through a uniquely named temp file created
+exclusively at mode 0600 (private from birth, and a predictable
+temp path that a checkout could pre-plant as a symlink is
+never followed), publish it atomically by rename, and treat
+only a missing file as a first run — a credentials file that
+exists but cannot be read or parsed is an error to surface and
+recover, never a reason to mint a new identity. If the save
+still fails, the examples write the id + secret pair to a
+private recovery file and report only its path — the secret
+itself is never printed to a log — and while a recovery file
+exists, both examples refuse to mint a new identity and
+instruct the adopter to adopt the recovery file first.
 
 ## Rules when applying this pattern
 
