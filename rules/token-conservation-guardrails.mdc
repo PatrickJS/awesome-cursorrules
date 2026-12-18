@@ -1,0 +1,33 @@
+---
+description: "Token and quota conservation guardrails for budget-sensitive and weekly-limited Cursor workflows."
+globs: "**/*"
+alwaysApply: true
+---
+
+# Token & Quota Conservation Guardrails
+
+Enforce strict token and quota conservation rules for budget-sensitive and weekly-quota IDE workflows without sacrificing code reliability.
+
+Source: [save-my-token](https://github.com/diamondlee2015-cmd/save-my-token) (MIT)
+
+## Core Execution Rules
+
+1. **Task-Boundary & Cache-Aware Sessions**
+   - Execute one distinct feature, module, or bug fix per session.
+   - Do not reset mid-task on rigid turn counts (preserve Prompt Caching hits); reset immediately upon milestone completion or when context exceeds ~30K tokens.
+
+2. **Lean Context & Global Rules Cap (300-500 Tokens)**
+   - Keep global rule files strictly under 300-500 tokens; isolate module-specific gotchas into sub-files loaded on demand.
+   - Prefer files referenced via `@` or named in the prompt, plus minimal targeted discovery/reads (direct dependencies, types, or tests) needed to locate and understand the task. Avoid blind workspace `grep` scans, `node_modules`, build outputs (`dist`, `.next`), and unrelated lockfiles—only read a specifically named lockfile when the task requires it.
+
+3. **Static Checks First & Targeted Test Execution**
+   - Run lightweight static checks (`tsc`, `eslint`, linters) before heavy runtime tests to catch syntax/type errors at zero token cost.
+   - Avoid repeated, unrequested full test-suite loops or long-running dev servers. Run targeted tests in the agent environment when requested by the user or needed to verify a change; otherwise provide the exact verification command. Cap fix retries at 2 attempts before stopping for confirmation.
+
+4. **Anchor-Based Search/Replace & Minimal Output**
+   - Output concise Search-and-Replace blocks with 2-3 lines of exact surrounding anchor code instead of line-numbered unified diffs (prevents line-count mismatch retries) or full files.
+   - Eliminate greetings, filler, and post-task summaries.
+
+5. **Low Reasoning Depth & Optional Cross-Tool Offloading**
+   - Default to `Low` thinking effort for routine CRUD and UI edits; escalate to `Medium` only for complex multi-file debugging. Keep total context well below 200K tokens.
+   - Optionally suggest offloading broad architecture design or >100-line batch refactoring to external chat/cheap APIs (subject to user approval), while still completing the task inside the IDE whenever the user prefers or no external tool is available.
