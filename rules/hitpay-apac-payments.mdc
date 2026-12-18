@@ -1,0 +1,33 @@
+---
+description: "HitPay payment gateway integration rules for APAC local payment methods, Embedded QR, Hosted Checkout, and HMAC-SHA256 webhook verification"
+globs: "**/*.ts, **/*.tsx, **/*.js, **/*.jsx, **/*.py, **/*.php"
+alwaysApply: false
+---
+# HitPay APAC Payments Integration Rules
+
+Use these rules when integrating the HitPay REST API (`https://api.hit-pay.com/v1` for production, `https://api.sandbox.hit-pay.com/v1` for sandbox) into web or backend applications.
+
+## Authentication & Request Format
+
+- Send the API key in the `X-BUSINESS-API-KEY` header and include `X-Requested-With: XMLHttpRequest`.
+- `POST /v1/payment-requests` accepts `application/x-www-form-urlencoded` or JSON depending on endpoint; check the official endpoint schema at `https://docs.hitpayapp.com/apis/guide/online-payments`.
+- Never hardcode `HITPAY_API_KEY` or `HITPAY_SALT` in source files or expose them in client-side bundles.
+
+## Checkout Architecture
+
+- Prefer **Hosted Checkout** (`POST /v1/payment-requests`) or **Embedded Payments** (`generate_qr: true` for inline QR codes, `generate_direct_link: true` for direct wallet redirects) over legacy Drop-in UI.
+- Support local APAC rails via `payment_methods`: PayNow (SG), DuitNow QR / FPX / Touch 'n Go (MY), GCash / QR Ph (PH), Alipay / WeChat Pay (HK, MY), cards, and Borderless QR where enabled on the merchant account.
+
+## Webhook Verification (Critical)
+
+- Always verify the `Hitpay-Signature` header using HMAC-SHA256 with the **per-endpoint webhook salt** before fulfilling orders.
+- In Next.js App Router, Express, or Fastify, compute the HMAC over the **raw request body** (`await req.text()`), never a re-serialized JSON object.
+- Use constant-time comparison (`crypto.timingSafeEqual`) when comparing signatures.
+- `POST /v1/webhook-events` requires a public HTTPS URL and rejects `localhost`; use `hitpay listen --forward-to http://localhost:3000/webhook` (`@hit-pay/cli`) during local development.
+
+## Market & API Guardrails
+
+- **Philippines (PH):** QR Ph has a PHP 20 minimum and does not support refunds; do not configure Maya for recurring billing; PH card recurring is not yet available.
+- **Hong Kong (HK):** Alipay and WeChat Pay are supported; do not configure HK FPS.
+- **Platform APIs:** Do not pass `platform_commission_amount` on SG, MY, or AU card payments or repeated-payment requests (returns `422`).
+- **Hosted MCP (`https://mcp.hit-pay.com/`):** Read/create/inspect only — use the REST API for refunds or money movement.
