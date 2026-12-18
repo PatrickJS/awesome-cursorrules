@@ -310,6 +310,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### Security
 
+- [AI Agent Config & MCP Security](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/ai-agent-config-security-cursorrules-prompt-file.mdc) - Hardening `.cursorrules`, `.mdc`, `.cursorignore`, `AGENTS.md`, and `mcp.json` against invisible Unicode Tag-Block (`U+E0000`) / BiDi backdoors, secret indexing leaks, and over-privileged MCP configs.
 - [DevSecOps, SSDLC, and AppSec](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/security-devsecops-ssdls-appsec.mdc) - Secure coding, secret handling, dependency hygiene, authentication, authorization, security testing, and compliance documentation.
 
 ### Documentation
