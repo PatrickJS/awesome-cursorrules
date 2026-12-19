@@ -1,0 +1,51 @@
+---
+description: Rules for adding, customizing, and troubleshooting Magic UI animated React and Tailwind CSS components via the shadcn registry
+globs: ["components.json", "app/**/*.tsx", "src/**/*.tsx", "components/**/*.tsx", "**/*.css"]
+alwaysApply: false
+---
+
+# Magic UI Rules
+
+Source: adapted from [`skills/magic-ui`](https://github.com/magicuidesign/magicui/tree/main/skills/magic-ui) (MIT).
+
+## Registry Setup and Installation
+
+- Confirm the project uses React or Next.js with Tailwind CSS and shadcn initialized (`components.json`).
+- Configure the `@magicui` namespace in `components.json` when missing:
+
+```json
+{
+  "registries": {
+    "@magicui": "https://magicui.design/r/{name}.json"
+  }
+}
+```
+
+- Prefer the project's local `shadcn` binary (for example `pnpm exec shadcn` or `npx --no-install shadcn`) when installed; otherwise pin an explicit CLI version instead of `@latest`.
+- Preview registry files and diffs before writing (`shadcn view @magicui/<slug>` or `shadcn add @magicui/<slug> --dry-run`), then review `git diff` after installation.
+- Consult `https://magicui.design/llms.txt` when selecting from the full catalog of Magic UI components.
+
+## Component Selection and Motion Discipline
+
+- Define the section outcome, tone, and responsive behavior before adding animated components.
+- Start with one core component and at most one supporting effect per viewport; avoid stacking multiple high-motion backgrounds or canvas effects together.
+- Match common section roles to focused primitives:
+  - Social proof and layout: `marquee`, `avatar-circles`, `bento-grid`
+  - Hero anchors: `globe`, `warp-background`, `animated-grid-pattern`, `retro-grid`
+  - Text motion: `blur-fade`, `text-animate`, `word-rotate`, `sparkles-text`
+  - Call-to-action buttons: `shiny-button`, `shimmer-button`, `rainbow-button`, `ripple-button`
+  - Ambient backgrounds: `grid-pattern`, `dot-pattern`, `particles`, `flickering-grid`, `dither`
+
+## Integration Patterns
+
+- Import generated components from the project's configured UI alias (typically `@/components/ui/<component-slug>`).
+- Keep component APIs intact; prefer prop and `className` customization over modifying generated registry internals.
+- Wrap heavily customized instances in a local section component rather than editing generated registry source directly.
+- Verify any component-specific peer dependencies (such as `motion` or `cobe`) and global CSS `@keyframes` or `@theme inline` tokens are installed.
+
+## Accessibility, Responsiveness, and Performance
+
+- Respect `prefers-reduced-motion` and keep animated layers decorative (`aria-hidden="true"` and `pointer-events-none`) so they never trap focus or interfere with hit targets.
+- Preserve keyboard access, semantic HTML elements, and visible focus states on interactive components such as buttons, docks, and dialogs.
+- Check text contrast over animated backgrounds and verify no horizontal overflow occurs on small viewports.
+- Avoid wrapping entire server-rendered sections in `"use client"` when only a leaf animation component requires client-side hooks.
