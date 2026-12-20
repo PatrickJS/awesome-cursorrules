@@ -6,11 +6,11 @@ alwaysApply: false
 
 # Multilingual Webfont & Unicode-Range Safety
 
-Missing glyph coverage in `@font-face` subsets causes browsers to fall back silently to mismatched system fonts for accented Latin and CJK scripts (`ă, ơ, ư, ₫` in Vietnamese; `ł, ś, ź` in Polish; `ğ, ş, ı` in Turkish; `ă, â, î, ș, ț` in Romanian; `ä, ö, ü, ß` in German).
+Missing glyph coverage in `@font-face` subsets causes browsers to fall back silently to mismatched system fonts for accented Latin and CJK scripts (`ă, ơ, ư, ₫` in Vietnamese; `ł, ś, ź` in Polish; `ğ, ş, ı` in Turkish; `ă, â, î, ș, ț` in Romanian; `ä, ö, ü, ß, ẞ` in German).
 
 ## Guardrails
 
-1. **Include complementary `unicode-range` blocks**: Never ship `U+0000-00FF` alone for localized copy; serve matching Latin, Latin-Extended, and script-specific faces whose `.woff2` files actually contain every declared glyph.
+1. **Include complementary `unicode-range` blocks**: Never ship `U+0000-00FF` alone for localized copy; serve complementary Latin, Latin-Extended, and script-specific faces so the combined `.woff2` binaries cover every code point required by the localized text they render (valid split subsets may supply a code point such as `U+0131` from another subset face rather than duplicating every declared code point in every binary).
 2. **Use `subsets` correctly in `next/font/google` vs `next/font/local`**:
    - In `next/font/google`, `subsets` controls which font files are **preloaded**—it does not add missing glyphs to a typeface. Choose a Google font that has full glyph coverage for your target scripts and declare only preload subset names that font actually supports (for example, `Plus_Jakarta_Sans` supports `["latin", "latin-ext", "vietnamese"]`, whereas `ABeeZee` lacks `"vietnamese"` and will fail configuration if requested).
    - **`next/font/local` (`localFont`) does not accept a `subsets` option** (passing `subsets` triggers a TypeScript error); instead, verify that the supplied `.woff2`/`.ttf` binaries include every required Unicode code point.
@@ -30,7 +30,7 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
   unicode-range: U+0000-00FF;
 }
 
-/* Prefer: complementary faces whose WOFF2 files contain all declared glyphs */
+/* Prefer: complementary faces whose combined WOFF2 binaries cover localized text (confirm brand-latin-ext.woff2 includes U+1E9E) */
 @font-face {
   font-family: "BrandSans";
   src: url("/fonts/brand-latin.woff2") format("woff2");
@@ -41,7 +41,7 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
 @font-face {
   font-family: "BrandSans";
   src: url("/fonts/brand-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-024F;
+  unicode-range: U+0100-024F, U+1E9E;
   font-display: swap;
 }
 
