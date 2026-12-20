@@ -10,7 +10,7 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
 
 ## Guardrails
 
-1. **Include complementary `unicode-range` blocks**: Never ship `U+0000-00FF` alone for localized copy; serve complementary Latin, Latin-Extended, and script-specific faces so the combined `.woff2` binaries cover every code point required by the localized text they render (valid split subsets may supply a code point such as `U+0131` from another subset face rather than duplicating every declared code point in every binary).
+1. **Include complementary `unicode-range` blocks**: Never ship `U+0000-00FF` alone for localized copy; serve complementary Latin, Latin-Extended, and script-specific faces so the union of each face's effective coverage (the intersection of its declared `unicode-range` and its `.woff2` `cmap`) covers every code point required by the localized text (a glyph inside a binary is ignored if that face's `unicode-range` excludes it).
 2. **Use `subsets` correctly in `next/font/google` vs `next/font/local`**:
    - In `next/font/google`, `subsets` controls which font files are **preloaded**—it does not add missing glyphs to a typeface. Choose a Google font that has full glyph coverage for your target scripts and declare only preload subset names that font actually supports (for example, `Plus_Jakarta_Sans` supports `["latin", "latin-ext", "vietnamese"]`, whereas `ABeeZee` lacks `"vietnamese"` and will fail configuration if requested).
    - **`next/font/local` (`localFont`) does not accept a `subsets` option** (passing `subsets` triggers a TypeScript error); instead, verify that the supplied `.woff2`/`.ttf` binaries include every required Unicode code point.
@@ -30,7 +30,7 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
   unicode-range: U+0000-00FF;
 }
 
-/* Prefer: complementary faces whose combined WOFF2 binaries cover localized text (confirm brand-latin-ext.woff2 includes U+1E9E) */
+/* Prefer: faces whose union of (unicode-range intersected with WOFF2 cmap) covers localized text (confirm brand-latin-ext.woff2 includes U+1E9E) */
 @font-face {
   font-family: "BrandSans";
   src: url("/fonts/brand-latin.woff2") format("woff2");
