@@ -1,5 +1,5 @@
 ---
-description: "Prevent silent webfont diacritic fallback on localized text by enforcing CSS unicode-range subsets, Next.js font subsets, and NFC normalization."
+description: "Prevent silent webfont diacritic fallback on localized text by enforcing CSS unicode-range subsets, valid next/font preload subsets, glyph coverage verification, and NFC normalization."
 globs: "**/*.css, **/*.scss, **/layout.tsx, **/app/**/font*"
 alwaysApply: false
 ---
@@ -10,15 +10,17 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
 
 ## Guardrails
 
-1. **Declare required `unicode-range` blocks**: Never restrict localized pages to `U+0000-00FF` alone when serving Latin-Extended, Vietnamese, Central European, or Turkish copy.
-2. **Pass explicit `next/font` subsets**: Always specify every rendered script (`"latin"`, `"latin-ext"`, `"vietnamese"`) in `next/font/google` or `next/font/local` declarations instead of relying on `"latin"` defaults.
+1. **Include complementary `unicode-range` blocks**: Never ship `U+0000-00FF` alone for localized copy; serve matching Latin, Latin-Extended, and script-specific faces whose `.woff2` files actually contain every declared glyph.
+2. **Use `subsets` correctly in `next/font/google` vs `next/font/local`**:
+   - In `next/font/google`, `subsets` controls which font files are **preloaded**—it does not add missing glyphs to a typeface. Choose a Google font that has full glyph coverage for your target scripts and declare only preload subset names that font actually supports (for example, `Plus_Jakarta_Sans` supports `["latin", "latin-ext", "vietnamese"]`, whereas `ABeeZee` lacks `"vietnamese"` and will fail configuration if requested).
+   - **`next/font/local` (`localFont`) does not accept a `subsets` option** (passing `subsets` triggers a TypeScript error); instead, verify that the supplied `.woff2`/`.ttf` binaries include every required Unicode code point.
 3. **Normalize CMS and user strings to NFC**: Convert decomposed NFD sequences (for example base vowel plus combining mark `U+0306`) with `.normalize("NFC")` before SSR/client rendering when subsets map precomposed code points (`U+0103`).
 4. **Match weights and italic faces across fallback fonts**: Ensure declared `font-weight` and `font-style` rules have matching WOFF2 sources so synthetic bolding or oblique fallback is avoided, and pair with `font-display: swap` + `size-adjust`.
-5. **Verify rendered glyphs beyond macOS dev**: Never rely solely on local macOS system fallback appearance during development; test diacritic rendering in Linux/headless Chromium or inspect WOFF2 `cmap` tables directly.
+5. **Verify rendered glyphs beyond macOS dev**: Never rely solely on local macOS system fallback appearance during development; inspect WOFF2 `cmap` coverage directly and verify rendering on Linux/headless Chromium.
 
 ## Examples
 
-### CSS `@font-face` Subsets
+### CSS `@font-face` Subsets (Complementary Faces)
 
 ```css
 /* Avoid: Basic Latin only causes silent fallback on diacritics */
@@ -28,7 +30,21 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
   unicode-range: U+0000-00FF;
 }
 
-/* Prefer: include Latin-Ext and script-specific unicode-range blocks */
+/* Prefer: complementary faces whose WOFF2 files contain all declared glyphs */
+@font-face {
+  font-family: "BrandSans";
+  src: url("/fonts/brand-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BrandSans";
+  src: url("/fonts/brand-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-024F;
+  font-display: swap;
+}
+
 @font-face {
   font-family: "BrandSans";
   src: url("/fonts/brand-vietnamese.woff2") format("woff2");
@@ -41,11 +57,11 @@ Missing glyph coverage in `@font-face` subsets causes browsers to fall back sile
 ### Next.js `next/font` & NFC Normalization
 
 ```tsx
-// Avoid: omits "latin-ext" and "vietnamese"
+// Avoid: omits preloaded localized subsets or fails to verify glyph coverage
 import { Plus_Jakarta_Sans } from "next/font/google";
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"] });
 
-// Prefer: explicit subsets + NFC normalization on external CMS copy
+// Prefer (`next/font/google`): preload supported subsets AND verify binary glyph coverage separately
 const sans = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext", "vietnamese"],
   display: "swap",
