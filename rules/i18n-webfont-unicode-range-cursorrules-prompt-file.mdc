@@ -1,0 +1,57 @@
+---
+description: "Prevent silent webfont diacritic fallback on localized text by enforcing CSS unicode-range subsets, Next.js font subsets, and NFC normalization."
+globs: "**/*.css, **/*.scss, **/layout.tsx, **/app/**/font*"
+alwaysApply: false
+---
+
+# Multilingual Webfont & Unicode-Range Safety
+
+Missing glyph coverage in `@font-face` subsets causes browsers to fall back silently to mismatched system fonts for accented Latin and CJK scripts (`ă, ơ, ư, ₫` in Vietnamese; `ł, ś, ź` in Polish; `ğ, ş, ı` in Turkish; `ă, â, î, ș, ț` in Romanian; `ä, ö, ü, ß` in German).
+
+## Guardrails
+
+1. **Declare required `unicode-range` blocks**: Never restrict localized pages to `U+0000-00FF` alone when serving Latin-Extended, Vietnamese, Central European, or Turkish copy.
+2. **Pass explicit `next/font` subsets**: Always specify every rendered script (`"latin"`, `"latin-ext"`, `"vietnamese"`) in `next/font/google` or `next/font/local` declarations instead of relying on `"latin"` defaults.
+3. **Normalize CMS and user strings to NFC**: Convert decomposed NFD sequences (for example base vowel plus combining mark `U+0306`) with `.normalize("NFC")` before SSR/client rendering when subsets map precomposed code points (`U+0103`).
+4. **Match weights and italic faces across fallback fonts**: Ensure declared `font-weight` and `font-style` rules have matching WOFF2 sources so synthetic bolding or oblique fallback is avoided, and pair with `font-display: swap` + `size-adjust`.
+5. **Verify rendered glyphs beyond macOS dev**: Never rely solely on local macOS system fallback appearance during development; test diacritic rendering in Linux/headless Chromium or inspect WOFF2 `cmap` tables directly.
+
+## Examples
+
+### CSS `@font-face` Subsets
+
+```css
+/* Avoid: Basic Latin only causes silent fallback on diacritics */
+@font-face {
+  font-family: "BrandSans";
+  src: url("/fonts/brand-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF;
+}
+
+/* Prefer: include Latin-Ext and script-specific unicode-range blocks */
+@font-face {
+  font-family: "BrandSans";
+  src: url("/fonts/brand-vietnamese.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169,
+    U+01A0-01A1, U+01AF-01B0, U+1EA0-1EF9, U+20AB;
+  font-display: swap;
+}
+```
+
+### Next.js `next/font` & NFC Normalization
+
+```tsx
+// Avoid: omits "latin-ext" and "vietnamese"
+import { Plus_Jakarta_Sans } from "next/font/google";
+const sans = Plus_Jakarta_Sans({ subsets: ["latin"] });
+
+// Prefer: explicit subsets + NFC normalization on external CMS copy
+const sans = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext", "vietnamese"],
+  display: "swap",
+});
+
+export function renderHeading(rawHeading: string): string {
+  return rawHeading.normalize("NFC");
+}
+```
