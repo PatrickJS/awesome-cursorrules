@@ -1,0 +1,60 @@
+---
+description: "European EN 16931 e-invoicing (XRechnung 3.0, Factur-X PDF/A-3b, Peppol BIS 3.0), ISO 20022 SEPA pain.001/pain.008/camt.053, and DATEV/FEC accounting rules"
+globs: **/*.ts, **/*.tsx, **/*.js, **/*.mjs, **/*.py, **/*.xml
+alwaysApply: false
+---
+# European EN 16931 E-Invoicing, ISO 19005-3 PDF/A-3b & SEPA ISO 20022 Rules
+
+Follow these deterministic statutory rules whenever building, validating, parsing, or auditing European electronic invoices (`EN 16931`, `XRechnung 3.0`, `Factur-X 1.07`, `ZUGFeRD 2.4`, `Peppol BIS Billing 3.0`, `KSeF FA(3)`, `FatturaPA 1.2.2`, `Facturae 3.2.2`), ISO 20022 SEPA banking XML (`pain.001`, `pain.008`, `camt.053`), or accounting ledger exports (`DATEV EXTF v700`, French `DGFiP FEC`).
+
+## 1. Exact-Cent Monetary Summations (`BR-CO-10` to `BR-CO-16`)
+
+Never sum pre-rounded per-line VAT amounts; European Schematron validators compute VAT strictly per `(CategoryCode, Rate)` group (`BG-23`):
+
+- **Line Net (`BT-131`):** `round2(Quantity_BT129 * UnitNetPrice_BT146 / BaseQuantity_BT149 + LineCharges - LineAllowances)`
+- **Sum of Line Nets (`BT-106` / `BR-CO-10`):** Exact 2-decimal sum of all `BT-131` line amounts using integer cents.
+- **Tax Exclusive Total (`BT-109` / `BR-CO-13`):** `BT-106 - AllowanceTotal_BT107 + ChargeTotal_BT108`
+- **Category VAT (`BT-117`):** `round2(CategoryTaxableBase_BT116 * Rate_BT119 / 100)`
+- **Header Tax Total (`BT-110` / `BR-CO-14`):** Sum of `BT-117` across all `BG-23` tax subtotals.
+  - *UN/CEFACT CII quirk:* `<ram:TaxTotalAmount currencyID="EUR">` MUST include the `@currencyID` attribute, whereas `<ram:LineTotalAmount>`, `<ram:TaxBasisTotalAmount>`, `<ram:GrandTotalAmount>`, and `<ram:DuePayableAmount>` omit `@currencyID`.
+- **Tax Inclusive Total (`BT-112` / `BR-CO-15`):** `BT-109 + BT-110`
+- **Payable Amount (`BT-115` / `BR-CO-16`):** `BT-112 - PrepaidAmount_BT113 + RoundingAmount_BT114`
+
+## 2. National Profiles & Peppol EAS Routing Identifiers
+
+- **Germany (`XRechnung 3.0` / `ZUGFeRD 2.4`):**
+  - Require `BT-10` Buyer Reference (or B2G `Leitweg-ID` validated via ISO/IEC 7064 Mod 97-10: `coarseId-fineId-checkDigits`, Peppol `schemeID="0204"`).
+  - Require Seller Contact (`BG-6`: `BT-41` Name, `BT-42` Phone, `BT-43` Email) under `BR-DE-2` / `BR-DE-5..7`.
+  - When `BT-81 = 59` (SEPA Direct Debit `BG-19`), enforce `BR-DE-29` (`BT-89` Mandate Reference), `BR-DE-30` (`BT-90` SEPA Creditor Identifier), and `BR-DE-31` (`BT-91` Debited Account IBAN).
+- **Belgium (`Peppol BIS 3.0` / `EAS 0208`):**
+  - `<cbc:EndpointID schemeID="0208">` MUST contain the 10-digit KBO/BCE enterprise number **without** the `"BE"` prefix (e.g., `0403170701`, Mod-97 check `97 - (first8 % 97)`), while `<cac:PartyTaxScheme><cbc:CompanyID>` retains `"BE0403170701"`.
+- **France (`Factur-X 1.07` / `Chorus Pro` / `PDP`):**
+  - Route via `schemeID="0225"` (9-digit `SIREN`) or `schemeID="0009"` (14-digit `SIRET`, Luhn check except La Poste `356000000` Mod-5 exception).
+  - Credit Notes (`UNTDID 1001` `TypeCode 381` / `UBL <CreditNote>`) must link the original invoice via `BT-25` (`Preceding Invoice Reference`) and `BT-26` (`Preceding Invoice Issue Date`).
+- **Poland (`KSeF FA(3)`):** `<NIP>` holds 10 digits without the `"PL"` prefix (weights `[6, 5, 7, 2, 3, 4, 5, 6, 7]` mod 11, remainder `10` is invalid).
+
+## 3. Hybrid `ISO 19005-3 PDF/A-3b` (`Factur-X` / `ZUGFeRD`) Container Checklist
+
+1. Embed `factur-x.xml` as `/EmbeddedFile` with `/Subtype /text#2Fxml` and `/Params << /ModDate ... /Size ... >>`.
+2. Attach `/Filespec` with `/AFRelationship /Alternative` (or `/Data`) and reference it in both `/Catalog /AF` and `/Names /EmbeddedFiles`.
+3. Write uncompressed XMP metadata (`pdfaid:part=3`, `pdfaid:conformance=B`, plus the Factur-X `fx:DocumentType=INVOICE`, `fx:DocumentFileName=factur-x.xml`, `fx:ConformanceLevel=EN 16931` extension schema).
+4. Embed a calibrated `sRGB IEC61966-2.1` ICC profile in `/OutputIntents`, embed all glyph subsets as TrueType (`FontFile2`), and set deterministic PDF Trailer `/ID`.
+5. **Anti-Fraud Check:** Always assert that the visible PDF human text (`IBAN`, `Total Payable`, `Seller VAT`) matches the embedded `/AF` XML (`BT-84`, `BT-115`, `BT-31`) to block hybrid invoice IBAN-spoofing attacks.
+
+## 4. ISO 20022 SEPA Treasury (`pain.001`, `pain.008`, `camt.053`)
+
+- **SEPA IBAN (`ISO 13616`):** Rearrange `iban.slice(4) + iban.slice(0, 4)`, expand `A=10..Z=35`, verify `mod97 === 1`.
+- **SEPA Creditor Identifier (`BT-90` / `EPC058-16`):** Strip positions 5–7 (the 3-char Creditor Business Code such as `ZZZ`), move `countryCode + checkDigits` (positions 1–4) to the end, and verify `mod97 === 1` (e.g., `DE98ZZZ09999999999`).
+- **AP Double-Payment Lock (`pain.001`):** Automatically exclude `TypeCode 381` Credit Notes, non-EUR invoices, and `BT-81=59` Direct Debit supplier bills from outbound `pain.001.001.09` / `.03` wire batches.
+- **AR Direct Debit (`pain.008.001.08` / `.02`):** Group transactions into separate `<PmtInf>` blocks by `<SeqTp>` (`FRST`, `RCUR`, `OOFF`, `FNAL`) and declare `<LclInstrm><Cd>CORE</Cd>` or `<Cd>B2B</Cd>`.
+
+## 5. Deterministic Verification via MCP or CLI
+
+When connected to the stateless LevelPDF MCP server (`https://levelpdf.com/mcp`) or `en16931-cli`, verify generated XML and identifiers instead of guessing check digits:
+
+```bash
+npx -y github:francis-lhj1994/en16931-cli validate invoice.xml --fix
+npx -y github:francis-lhj1994/en16931-cli leitweg 04011000 1234512345
+npx -y github:francis-lhj1994/en16931-cli iban DE89370400440532013000
+npx -y github:francis-lhj1994/en16931-cli creditor-id DE98ZZZ09999999999
+```
