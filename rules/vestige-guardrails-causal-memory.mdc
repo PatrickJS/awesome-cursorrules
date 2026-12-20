@@ -1,0 +1,28 @@
+---
+description: Pre-execution safety guardrails, causal root-cause tracing, and code-anchored architectural recall across coding-agent sessions with Vestige v7.2.2.
+globs: **/*
+alwaysApply: false
+---
+
+# Vestige Deterministic Guardrails and Causal Memory
+
+Use Vestige `v7.2.2`'s three local MCP tools (`recall`, `causal_walk`, `remember`) alongside native pre-execution hooks to keep repository edits verifiable and prevent destructive mistakes across sessions.
+
+## Session Boot and Pre-Edit Checks
+
+- When this rule is loaded in a session, inspect focusing state and pinned repository directives via `recall(handle="vst:focusing")` or exact rule handles before editing guarded modules.
+- Before changing code protected by an earlier bug fix or regression note, run `recall(handle=...)` to inspect why those lines exist.
+- Resolve memories by exact handle, unique ID prefix, file path, or exact tag rather than relying on loose prose summaries across chat resets.
+
+## Failure Recovery Without Blind Edits
+
+- When a test fails, a build breaks, or an unexpected regression appears, stop trial-and-error edits immediately.
+- Trace the failure backward from the failing test, symbol, or error handle with `causal_walk` to inspect prior tool calls, git commits, and recorded lessons.
+- When a suspect commit is identified, call `causal_walk(action="prove", ...)` for deterministic bisect verification before writing a fix.
+- Inspect blocked actions cleanly via `recall(handle="op-receipt-<digest>")` or `recall(handle="op-rule-<RULE>")` and propose a compliant alternative rather than circumventing safety checks.
+
+## Anchoring Verified Decisions and Changes
+
+- When completing a non-trivial fix or architectural decision, record a structured note via `remember` containing exact `files`, `repo_path`, line ranges, `decision_why`, and causal links to prior failures.
+- Pass `supersedes=[...]` or `closes=[...]` in `remember` when a new change retires an older assumption so future agents never converge on stale guidance.
+- Before committing staged configurations, scan the Git index directly with a staged-file secret scanner (for example `gitleaks protect --staged` or `trufflehog git file://.`) rather than scanning stored memory records, and preserve existing comments and invariants outside the scoped diff.

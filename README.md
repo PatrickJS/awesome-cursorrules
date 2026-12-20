@@ -311,6 +311,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 ### Security
 
 - [DevSecOps, SSDLC, and AppSec](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/security-devsecops-ssdls-appsec.mdc) - Secure coding, secret handling, dependency hygiene, authentication, authorization, security testing, and compliance documentation.
+- [Vestige Deterministic Guardrails and Causal Memory](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/vestige-guardrails-causal-memory.mdc) - Pre-execution safety workflow, Chesterton Fence edit checks, and code-anchored architectural recall across Cursor sessions.
 
 ### Documentation
 
