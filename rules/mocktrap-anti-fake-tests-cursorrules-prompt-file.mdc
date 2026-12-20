@@ -1,19 +1,20 @@
 ---
-description: Prevent AI agents from faking green tests (skips, self-mocks, weakened assertions, test-only prod branches) and verify diffs with mocktrap
-globs: "**/*"
+description: Check that new or edited tests and bug fixes exercise real behavior and verify the diff with mocktrap
+globs: "**/*.py, **/*.ts, **/*.tsx, **/*.js, **/*.jsx, **/*.go, **/*.rs"
 alwaysApply: false
 ---
 
 # Anti-Fake-Tests & Verification Integrity (`mocktrap`)
 
-When fixing failing tests or bugs, strictly verify the real implementation instead of altering test criteria:
+When writing or updating tests, fixing failing tests, or fixing bugs, check the behavior users rely on.
 
 1. **Never disable or bypass failing tests**:
    - Do not add `@pytest.mark.skip`, `xfail`, `test.skip`, `it.skip`, `#[ignore]`, `t.Skip()`, or comment out failing tests to make CI pass.
    - Do not exclude failing test files in `pytest.ini`, `jest.config`, `vitest.config`, or `tsconfig.json`.
 
 2. **Never fake assertions or mock the unit under test**:
-   - Do not replace behavioral assertions with tautologies (`assert True`, `expect(true).toBe(true)`) or weaker checks (`toBeDefined()`).
+   - Never use tautologies such as `assert True` in new or existing tests.
+   - Do not weaken existing assertions to make a test pass. If the expected refund is zero, use `expect(refund).toBe(0)`. A weaker check like `toBeDefined()` would also pass for a negative refund.
    - Mock only external I/O boundaries (network, third-party APIs, clocks), never the production module modified in the current diff.
 
 3. **Never add test-environment backdoors in production code**:
@@ -21,4 +22,6 @@ When fixing failing tests or bugs, strictly verify the real implementation inste
    - Do not swallow failures with empty `except: pass` / `catch {}` blocks.
 
 4. **Deterministic verification gate**:
-   - Before declaring a fix complete, run `mocktrap check` (install: https://github.com/realUdachnik/mocktrap) and optionally `mocktrap check --mutate` on critical bug fixes to verify that mutating the changed production code actually fails the test suite.
+   - Run the relevant tests and `mocktrap check` in the project repository before reporting completion. For critical fixes, optionally run `mocktrap check --mutate` to see which mutations the tests catch.
+   - To install from a [mocktrap source checkout](https://github.com/realUdachnik/mocktrap), run `cargo build --profile dist` there and add its `target/dist` directory to `PATH`.
+   - If `mocktrap` is unavailable, report that the check did not run. Report test results separately and leave verification incomplete.
