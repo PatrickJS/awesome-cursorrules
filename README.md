@@ -182,6 +182,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 ### CSS and Styling
 
 - [Landing Page Image Quality](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/landing-page-image-quality-cursorrules-prompt-file.mdc) - Avoiding placeholder or broken image URLs, using stable visual assets, and checking alt text, dimensions, licensing, and responsive behavior.
+- [Multilingual Webfont Subsets (CSS, Next.js)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/i18n-webfont-unicode-range-cursorrules-prompt-file.mdc) - Enforcing CSS `@font-face` `unicode-range` blocks, explicit `next/font` subsets, and NFC normalization so localized diacritics do not silently fall back to system fonts.
 - [Tailwind CSS (Next.js Guide)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-css-nextjs-guide-cursorrules-prompt-file.mdc) - Tailwind CSS development with Next.js integration.
 - [Tailwind (React, Firebase)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-react-firebase-cursorrules-prompt-file.mdc) - Tailwind development with React and Firebase integration.
 - [Tailwind (shadcn/ui Integration)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-shadcn-ui-integration-cursorrules-prompt-.mdc) - Tailwind development with shadcn/ui integration.
