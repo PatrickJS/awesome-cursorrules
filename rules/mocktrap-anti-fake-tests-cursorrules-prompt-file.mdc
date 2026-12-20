@@ -1,6 +1,6 @@
 ---
 description: Check that new or edited tests and bug fixes exercise real behavior and verify the diff with mocktrap
-globs: "**/*.py, **/*.ts, **/*.tsx, **/*.js, **/*.jsx, **/*.go, **/*.rs, **/pytest.ini, **/jest.config.*, **/vitest.config.*, **/tsconfig.json"
+globs: "**/*.py, **/*.ts, **/*.tsx, **/*.js, **/*.jsx, **/*.go, **/*.rs, **/pytest.ini, **/pyproject.toml, **/setup.cfg, **/tox.ini, **/jest.config.*, **/vitest.config.*, **/playwright.config.*, **/tsconfig.json"
 alwaysApply: false
 ---
 
