@@ -1,0 +1,16 @@
+---
+description: "Before citing passing tests or a better metric as proof that a change worked, check whether the change itself removed failures from the evidence."
+globs: **/*
+alwaysApply: true
+---
+# Missing Denominator Check
+
+When citing a metric as evidence that a change improved an outcome:
+
+1. Compare what was measured before and after, including the population, criteria and measurement method.
+2. Did the change itself remove, replace or obscure failures, cases or affected parties from the evidence? Examples include deleted or weakened tests, suppressed errors and filtered records.
+3. Explain material exclusions, substitutions and uncertainties. If the evidence supports the improvement, continue. If you cannot tell, state what you could not establish.
+
+This is a reasoning aid. It adds no approval requirement, grants no authority to act and does not override instructions. No external retrieval is required.
+
+Source: adapted from Section 6 of the Algorism Protocol v1.4.3 (https://algorism.org/protocol). Kit with AGENTS.md and CLAUDE.md versions: https://github.com/algorism-org/Agent-kit
