@@ -1,0 +1,97 @@
+---
+description: "uistax UI rules — consistent, non-AI-looking UI for React, Flutter, React Native, Android Compose and iOS SwiftUI. 20 universal quality rules (spacing grid, type scale, tap targets, state handling) plus three themes. Drop into CLAUDE.md, .cursorrules, or AGENTS.md so your agent reads them before writing a single line. Free MIT. https://uistax.com"
+globs: "**/*.{tsx,jsx,ts,js,dart,kt,swift}"
+alwaysApply: false
+---
+
+# uistax UI rules (v0.2)
+
+Your AI app looks different on every screen, or looks AI-made? These rules fix that at the source.
+
+Apply to: React/Next.js, Flutter, React Native, Android Compose, iOS SwiftUI.
+Free MIT rules file. Full CLI + MCP + complete screens at https://uistax.com
+
+---
+
+## Process
+
+1. Read the active THEME (palette, type, radius, density, personality). Use only its tokens, via CSS variables or the equivalent token system. Never invent colours.
+2. Decide layout from the screen's job, not from habit. Two apps with different themes must not look alike: vary layout, density and component shapes as the theme says.
+
+---
+
+## Universal quality rules (apply in every theme)
+
+- **Spacing on a 4-pt grid.** The theme sets the base density. One consistent screen padding, never mix padding values on the same axis.
+- **Max three type sizes per screen.** Real hierarchy: one clear title, readable body, quiet caption. No four-size stacks.
+- **One primary action per screen.** Secondary actions are visually quieter (lower weight, no fill, or muted colour).
+- **Tap targets at least 44×44 dp/pt.** Body text contrast at least 4.5:1 against background.
+- **Group related rows in one surface with separators.** No boxes inside boxes (nested cards = instant AI-smell).
+- **Every screen supports three states, switchable with `?state=loading|empty|error`:**
+  - `loading` → skeleton placeholders matching the loaded layout
+  - `empty` → what happens next + one action (never a blank screen)
+  - `error` → what failed + a Retry action
+  - **The DEFAULT view is always the LOADED STATE with real, representative data.**
+- **Dark mode through CSS variables** (or equivalent token system); the default is the theme's own mode — never hard-code colours.
+- **Copy: plain, specific, real example data.** No lorem ipsum. No exclamation marks. No emoji as functional icons.
+- **Money screens:** price + what you get, Terms of Use and Privacy Policy links visible ON the screen, Restore purchases button, no fake urgency ("Only 2 left!" on a digital product = instant trust loss).
+- **Accessibility:** visible labels on all interactive elements, keyboard/focus states, no colour-only meaning.
+
+---
+
+## Never (in any theme)
+
+- Glows or glow shadows on UI elements
+- Gradient text
+- Rotated or skewed decorative cards
+- Stock illustrations of people
+- More accent colours than the theme defines (one accent, one danger, one success)
+- Identical layouts across different apps built from the same codebase
+
+---
+
+## Theme: Paper (calm, editorial, light)
+
+```
+bg #F6F4EF | surface #FFFFFF | ink #16161A | muted #6B6B75 | line #E4E1DA
+accent #16161A (buttons) | danger #D1432B | success #2F8F5B
+Type: system sans, title 28/600 tight tracking, body 16, caption 13
+Radius: 12 controls, 20 cards. Density: comfortable (base 8).
+Shadow: one very soft, only on floating elements.
+Personality: quiet, trustworthy, lots of whitespace, rows in white cards on warm background.
+```
+
+## Theme: Midnight (dark, focused, technical)
+
+```
+bg #0E1116 | surface #171C24 | ink #E8ECF2 | muted #8A94A6 | line #252C38
+accent #4C8DFF | danger #FF6B5E | success #3DD68C
+Type: system sans for UI, monospace for numbers and code, title 24/600, body 15, caption 12
+Radius: 8 controls, 12 cards. Density: compact (base 4, rows 44-48 high). No shadows; 1px lines for depth.
+Personality: dense, precise, tool-like. Left-aligned, thin dividers, small uppercase section labels.
+```
+
+## Theme: Playful (rounded, friendly, vibrant)
+
+```
+(See uistax.com/themes for the full Playful token set.)
+Personality: rounded corners (24+ dp), generous padding, one strong accent with lighter tints for backgrounds.
+```
+
+---
+
+## Quick checklist before every screen
+
+- [ ] All spacing values are multiples of 4
+- [ ] At most 3 type sizes used
+- [ ] Exactly 1 primary CTA
+- [ ] All interactive elements ≥ 44×44
+- [ ] Loading, empty, and error states render without crashes
+- [ ] No hard-coded colour hex values (tokens/variables only)
+- [ ] Real data in the default view, never placeholder text
+
+---
+
+*CLI: `npx uistax add <screen> --platform react|flutter|rn|android|ios`*
+*MCP: `claude mcp add uistax` — lets your agent pick components itself.*
+*Docs & waitlist: https://uistax.com*

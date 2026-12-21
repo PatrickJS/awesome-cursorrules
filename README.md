@@ -191,6 +191,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [React (Chakra UI)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/react-chakra-ui-cursorrules-prompt-file.mdc) - React development with Chakra UI integration.
 - [RTL / Right-to-Left (i18n, Tailwind, React Native)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/rtl-right-to-left-i18n-cursorrules-prompt-file.mdc) - RTL development with logical CSS properties, Tailwind logical classes, bidirectional text, and automated auditing via rtlify-ai.
 - [Toss-Style Design System](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/toss-style-design-system.mdc) - Disciplined product UI with restrained color, grayscale hierarchy, typography, cards, metrics, dark mode, and accessibility.
+- [uistax AI UI Design Rules (React, Flutter, React Native, Android, iOS)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/uistax-ai-ui-design-rules.mdc) - 20 universal quality rules (4-pt spacing grid, three-size type scale, 44dp tap targets, loading/empty/error states, no AI-smell patterns) plus Paper and Midnight themes. Stops AI coding agents from making inconsistent or generic-looking UI across five platforms. Free MIT. https://uistax.com
 
 ### State Management
 
