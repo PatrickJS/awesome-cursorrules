@@ -1,0 +1,45 @@
+---
+description: uistax UI rules for consistent, non-generic AI-generated UI. Enforces 4-pt spacing grid, 3 type sizes max, one primary action per screen, all required states (loading/empty/error), and no glows or gradient text. Use with any theme file.
+globs: "**/*.{tsx,jsx,ts,js,dart,kt,swift}"
+alwaysApply: false
+---
+
+# uistax UI rules (v0.2). Follow these for every screen. The LOOK comes from the active theme file, never from these rules.
+
+## Process
+1. Read the active THEME (palette, type, radius, density, personality). Use only its tokens, via CSS variables. Never invent colours.
+2. Decide layout from the screen's job, not from habit. Two apps with different themes must not look alike: vary layout, density and component shapes as the theme says.
+
+## Universal quality rules (the same in every theme)
+- Spacing on a 4-pt grid (theme sets the base density). One consistent screen padding.
+- Max three type sizes per screen. Real hierarchy: one clear title, readable body, quiet caption.
+- One primary action per screen. Secondary actions are visually quieter.
+- Tap targets at least 44x44. Body contrast at least 4.5:1.
+- Group related rows in one surface with separators. No boxes inside boxes.
+- Every screen supports loading (skeleton), empty (what happens next + one action) and error (what failed + Retry) states, switchable with ?state=loading|empty|error. THE DEFAULT VIEW IS ALWAYS THE LOADED STATE with real data. Dark mode through CSS variables; the default is the theme's own mode.
+- Copy: plain, specific, real example data. No lorem ipsum, no exclamation marks, no emoji as icons.
+- Money screens: price + what you get, Terms of Use and Privacy Policy links ON the screen, Restore purchases, no fake urgency.
+- Accessibility: visible labels, focus states, no colour-only meaning.
+
+## Never (in any theme)
+Glows, gradient text, rotated decorative cards, stock illustrations of people, more accent colours than the theme defines, identical layouts across different apps.
+
+## Paper theme tokens (free, calm, editorial)
+bg: #F6F4EF | surface: #FFFFFF | ink: #16161A | muted: #6B6B75 | line: #E4E1DA
+accent: #16161A | danger: #D1432B | success: #2F8F5B
+Type: system sans. Title 28/600 tight. Body 16. Caption 13.
+Radius: 12 controls, 20 cards. Density: 8 pt base.
+
+## Midnight theme tokens (free, dark, focused)
+bg: #0E1116 | surface: #171C24 | ink: #E8ECF0 | muted: #8B9BB4 | line: #252D3A
+accent: #4C8DFF | danger: #E05252 | success: #3DAF6E
+Radius: 8 controls, 16 cards. Density: compact 6 pt base.
+
+## MCP server (Claude Code / Cursor)
+Add to your MCP config to get these rules automatically:
+```json
+{"mcpServers":{"uistax":{"command":"npx","args":["-y","uistax","mcp"]}}}
+```
+
+Full kit and Pro themes: https://uistax.com
+Free rules repo: https://github.com/skmdroid/uistax-free
