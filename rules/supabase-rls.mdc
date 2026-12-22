@@ -1,11 +1,11 @@
 ---
 description: "Safe Supabase defaults: row level security on every table, owner-scoped policies, per-table grants, security_invoker views, private storage, no service_role key in client code"
-globs: ["**/*.sql", "**/*.ts", "**/*.tsx"]
+globs: ["**/*.sql", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]
 alwaysApply: false
 ---
 # Supabase security rules (PatchLabs)
 
-Source: https://github.com/manra399/supabase-rules-for-ai (MIT). Keep this block as it is; update it from the repo.
+Source: https://github.com/manra399/supabase-rules-for-ai. Copyright (c) 2026 PatchLabs, MIT licence (full text in that repo's LICENSE). Keep this block as it is; update it from the repo.
 
 Follow these rules whenever you write or change Supabase SQL (migrations, policies, functions, views, storage) or client code that talks to Supabase. The browser ships the public anon key, so the database rules are the only thing between a stranger and the data. Check every table against three people: a logged-out stranger, a second signed-in user, and the owner.
 
@@ -26,7 +26,7 @@ Follow these rules whenever you write or change Supabase SQL (migrations, polici
 4. Every UPDATE policy has both `using` and `with check`, so nobody can move a row to another owner. (PL-004)
 5. Never `using (true)` or `with check (true)` on a table with personal data (names, emails, phones, addresses, dates of birth, messages, orders, payments, files) or on any insert, update or delete policy. `using (true)` is only for data you would publish on your home page, select only, with a comment saying it is public on purpose. (PL-001, PL-005)
 6. Signed in is not the same as allowed. `auth.role() = 'authenticated'`, `auth.uid() is not null` or `to authenticated using (true)` lets anyone who signs up read every row. Scope to the owner or to a membership. (PL-002)
-7. If other users must see part of a row (a display name, an avatar), put those columns in a separate table or grant select on just those columns. Never open the whole table to read one column.
+7. If other users must see part of a row (a display name, an avatar), put those columns in a separate table or a `security_invoker` view, or use column grants: `revoke select on public.profiles from authenticated;` first, then `grant select (id, display_name, avatar_url) on public.profiles to authenticated;`. A table-level `select` grant overrides column grants, so a column grant alone restricts nothing. Never open the whole table to read one column.
 8. Teams: check membership through a `security definer` helper with `set search_path = ''`. Users must not be able to insert their own membership row or change its team id; adding members goes through an invite or an admin check. (PL-038)
 9. Roles: never decide access from `auth.jwt() -> 'user_metadata'`, because users can edit it themselves. Use `app_metadata` (set only by the server) or a roles table users cannot write. Users must not be able to update their own `role` or `is_admin` column. (PL-019, PL-013)
 10. RLS on with no policies blocks everyone. That is right for server-only tables; say so in a comment. (PL-003)
@@ -41,7 +41,7 @@ Follow these rules whenever you write or change Supabase SQL (migrations, polici
 
 ### Views, functions and AI search
 14. Views in exposed schemas: `create view ... with (security_invoker = true) as ...`, otherwise the view runs as its owner and skips RLS. Don't expose materialized views to `anon` or `authenticated`. (PL-014)
-15. Prefer `security invoker` functions. If a function must be `security definer`: `set search_path = ''`, schema-qualify every name, filter by `(select auth.uid())` inside the body (never trust a user id passed as a parameter), then `revoke execute on function ... from public, anon;` and grant only to the role that needs it. (PL-006)
+15. Prefer `security invoker` functions. If a function must be `security definer`: `set search_path = ''`, schema-qualify every name, filter by `(select auth.uid())` inside the body (never trust a user id passed as a parameter), then `revoke execute on function ... from public, anon, authenticated;` (Supabase grants execute on new functions to `anon` and `authenticated` directly, so revoking from `public` alone is not enough) and grant only to the role that needs it. (PL-006)
 16. Vector search functions (`match_documents` and similar) over per-user rows: security invoker, or filter by `(select auth.uid())` inside the body. (PL-041)
 
 ### Storage
@@ -55,12 +55,12 @@ Follow these rules whenever you write or change Supabase SQL (migrations, polici
 
 ### Keys, server code and realtime
 19. The `service_role` key and `sb_secret_...` keys bypass RLS. Never put them in browser code, in a `VITE_`, `NEXT_PUBLIC_` or `EXPO_PUBLIC_` variable, or in a committed `.env`. Only the anon / publishable key goes in client code; secret keys stay in Edge Functions or server code, read from the environment. (PL-010)
-20. Edge Functions that use the service role key verify the caller's JWT and take the user id from it, never from the request body. (PL-017, PL-022)
-21. Realtime sends a row to a subscriber only if that user's select policies allow it, so fix the select policy before adding a table to the `supabase_realtime` publication. Client-side filters are not security. (PL-016)
+20. Edge Functions that use the service role key verify the caller's JWT and take the user id from it, never from the request body. Verifying who the caller is does not authorize the request: the service role skips RLS, so check in code that every row the function reads or writes belongs to that user (or their team) before acting, or use a client made with the caller's JWT so RLS applies. (PL-017, PL-022)
+21. Realtime Postgres Changes sends `INSERT` and `UPDATE` rows to a subscriber only if that user's select policies allow it, so fix the select policy before adding a table to the `supabase_realtime` publication. `DELETE` events are not filtered by RLS: every subscriber to the table gets the deleted row's primary key, so never put personal data in a primary key. Client-side filters are not security. (PL-016)
 
 ### Errors and finishing
 22. Never fix an RLS or permission error by disabling RLS, adding `using (true)`, granting on all tables, or using the service role key in the client. Find which role and operation is missing a grant or policy and add exactly that.
 23. Write changes as a new migration; don't edit migrations that have already run.
-24. After any database change, list each table you touched and say what a logged-out stranger, a second signed-in user and the owner can select, insert, update and delete. If a table with personal data doesn't come out as "stranger: nothing, second user: nothing of mine", fix it before you finish.
+24. After any database change, list each table you touched and say what a logged-out stranger, a second signed-in user and the owner can select, insert, update and delete, column by column where it differs. The only access a stranger or second user may have to a table with personal data is what rules 7, 8 and 13 allow on purpose (the shared columns, rows shared through a team the user belongs to, insert-only form rows); anything else must come out as "stranger: nothing, second user: nothing of mine". Fix it before you finish.
 
 Finding IDs (PL-xxx) link to https://patchlabs.dev/findings/pl-008 and so on. Free check for your own repo: https://patchlabs.dev/tools/rls-check
