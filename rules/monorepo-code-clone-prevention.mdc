@@ -40,16 +40,18 @@ When reviewing your own diff or auditing two similar blocks:
 
 After implementing or refactoring any function longer than 15 lines (whether in one file or across multiple files):
 
-1. If [`fastscan`](https://github.com/crimeacs/fastscan) is already installed locally on `PATH`, run a read-only structural scan **from the workspace root** in compact agent format so `.` and relative package paths resolve across the whole monorepo:
+1. If [`fastscan`](https://github.com/crimeacs/fastscan) is already installed locally on `PATH`, switch to (or set the terminal working directory to) the **active workspace root**—do not use `git rev-parse --show-toplevel`, which can escape into an enclosing checkout when the active workspace is a nested subdirectory—and run a read-only structural scan in compact agent format:
 
 ```bash
-cd "$(git rev-parse --show-toplevel)" && fastscan clones . --min-lines 12 --min-tokens 55 --similarity 0.72 --reporters ai
+# Execute with working directory set to the active workspace root:
+fastscan clones . --min-lines 12 --min-tokens 55 --similarity 0.72 --reporters ai
 ```
 
-Or check only the newly edited package against shared core packages (`M x N` cross-check) from the workspace root:
+Or check only the newly edited package against shared core packages (`M x N` cross-check) from the active workspace root:
 
 ```bash
-cd "$(git rev-parse --show-toplevel)" && fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> --reporters ai
+# Execute with working directory set to the active workspace root:
+fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> --reporters ai
 ```
 
 2. Alternatively, if the project already configures `jscpd` or another local linter script in `package.json` / `Makefile`, run the project's existing read-only check command.
