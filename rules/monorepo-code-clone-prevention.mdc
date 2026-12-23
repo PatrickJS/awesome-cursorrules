@@ -12,7 +12,7 @@ Use this rule when adding new helpers, handlers, parsers, validators, or adapter
 
 ## Safety Boundaries
 
-- Keep all pre-edit and post-edit duplicate checks **read-only** and scoped to the current repository workspace.
+- Keep all pre-edit and post-edit duplicate checks **read-only** and scoped to the active workspace (if the workspace contains symlinks pointing outside the workspace, exclude those symlink names via `--ignore` or skip scanning them).
 - Never install binaries, fetch remote scripts, modify package lifecycle hooks, or add Git hooks without explicit user approval.
 - Never auto-refactor unrelated modules outside the user's task scope without presenting the duplicate pair and asking first.
 
@@ -43,7 +43,7 @@ After implementing or refactoring any function longer than 15 lines (whether in 
 1. If [`fastscan`](https://github.com/crimeacs/fastscan) is already installed locally on `PATH`, switch to (or set the terminal working directory to) the **active workspace root**—do not use `git rev-parse --show-toplevel`, which can escape into an enclosing checkout when the active workspace is a nested subdirectory—and run a read-only structural scan in compact agent format:
 
 ```bash
-# Execute with working directory set to the active workspace root:
+# Execute from the active workspace root (if `find . -type l` lists external symlinks, exclude their names via `--ignore`):
 fastscan clones . --min-lines 12 --min-tokens 55 --similarity 0.72 --reporters ai
 ```
 
