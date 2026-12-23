@@ -55,7 +55,7 @@ fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> -
 ```
 
 2. Alternatively, if the project already configures `jscpd` or another local linter script in `package.json` / `Makefile`, run the project's existing read-only check command.
-3. If no clone detector is installed locally, inspect sibling files in the same module and shared utility directories with read-only code search (`rg` / IDE symbol search) to confirm no parallel twin was introduced.
+3. If no clone detector is installed locally (or if an external symlink triggered this fallback), inspect sibling files in the same module and shared utility directories with read-only code search (`rg` / IDE symbol search)—checking the resolved realpath of each explicit search root first and skipping (and reporting) any root that resolves outside the active workspace.
 
 ## 4. Reporting & Consolidation Workflow
 
