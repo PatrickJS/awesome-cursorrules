@@ -38,18 +38,18 @@ When reviewing your own diff or auditing two similar blocks:
 
 ## 3. Post-Edit Read-Only Verification
 
-After implementing or refactoring functions longer than 15 lines across multiple files:
+After implementing or refactoring any function longer than 15 lines (whether in one file or across multiple files):
 
-1. If [`fastscan`](https://github.com/crimeacs/fastscan) is already installed locally on `PATH`, run a read-only structural scan in compact agent format:
+1. If [`fastscan`](https://github.com/crimeacs/fastscan) is already installed locally on `PATH`, run a read-only structural scan **from the workspace root** in compact agent format so `.` and relative package paths resolve across the whole monorepo:
 
 ```bash
-fastscan clones . --min-lines 12 --min-tokens 55 --similarity 0.72 --reporters ai
+cd "$(git rev-parse --show-toplevel)" && fastscan clones . --min-lines 12 --min-tokens 55 --similarity 0.72 --reporters ai
 ```
 
-Or check only the newly edited package against shared core packages (`M x N` cross-check):
+Or check only the newly edited package against shared core packages (`M x N` cross-check) from the workspace root:
 
 ```bash
-fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> --reporters ai
+cd "$(git rev-parse --show-toplevel)" && fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> --reporters ai
 ```
 
 2. Alternatively, if the project already configures `jscpd` or another local linter script in `package.json` / `Makefile`, run the project's existing read-only check command.
