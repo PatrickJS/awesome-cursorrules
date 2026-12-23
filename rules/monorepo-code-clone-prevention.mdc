@@ -1,0 +1,61 @@
+---
+description: Prevent Type-1, Type-2, and Type-3 near-duplicate code clones across monorepos before and after AI edits
+globs: **/*.ts, **/*.tsx, **/*.js, **/*.jsx, **/*.py, **/*.rs, **/*.go, **/*.java, **/*.c, **/*.cpp
+alwaysApply: false
+---
+
+# Monorepo Code Clone Prevention
+
+AI coding sessions frequently reimplement 20-80 line helpers in a second package or service with slightly different variable names (**Type-2 clones**) or an extra guard/logging clause in the middle (**Type-3 near-miss clones**). Over time, divergent twins create silent maintenance bugs when one copy receives a security or edge-case fix and its twin does not.
+
+Use this rule when adding new helpers, handlers, parsers, validators, or adapters in multi-package repositories.
+
+## Safety Boundaries
+
+- Keep all pre-edit and post-edit duplicate checks **read-only** and scoped to the current repository workspace.
+- Never install binaries, fetch remote scripts, modify package lifecycle hooks, or add Git hooks without explicit user approval.
+- Never auto-refactor unrelated modules outside the user's task scope without presenting the duplicate pair and asking first.
+
+## 1. Pre-Implementation Reuse Check
+
+Before writing a new non-trivial function (`>= 15` lines):
+
+1. Search shared workspace packages (`packages/core`, `shared/`, `common/`, `internal/`, `crates/`, `lib/`) for existing implementations of the same domain operation, error-handling wrapper, retry loop, or serialization helper.
+2. Search by **API call targets and domain nouns** rather than exact local variable names, since existing helpers may name parameters differently.
+3. If a suitable shared function already exists:
+   - Reuse or extend it with backwards-compatible parameters instead of creating a parallel copy.
+   - Respect package layering boundaries (do not introduce circular workspace dependencies).
+
+## 2. Recognizing Type-1, Type-2, and Type-3 Clones
+
+When reviewing your own diff or auditing two similar blocks:
+
+| Clone Type | Pattern | Action |
+|---|---|---|
+| **Type-1 (Exact)** | Identical logic differing only in whitespace or comments. | Extract into a single shared function or module immediately. |
+| **Type-2 (Renamed)** | Identical control flow and API calls with renamed identifiers or literal constants. | Parameterize the varying identifiers/constants into one shared helper. |
+| **Type-3 (Near-Miss / Divergent)** | `>= 70%` shared structural skeleton with 1-3 inserted, deleted, or modified statements (e.g., an extra validation check or missing cleanup call in one twin). | **Inspect the divergence carefully first**: verify whether the difference is intentional domain behavior or an omitted bug fix/cleanup in one copy before consolidating. |
+
+## 3. Post-Edit Read-Only Verification
+
+After implementing or refactoring functions longer than 15 lines across multiple files:
+
+1. If [`fastscan`](https://github.com/crimeacs/fastscan) is already installed locally on `PATH`, run a read-only structural scan in compact agent format:
+
+```bash
+fastscan clones . --min-lines 12 --min-tokens 55 --similarity 0.72 --reporters ai
+```
+
+Or check only the newly edited package against shared core packages (`M x N` cross-check):
+
+```bash
+fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> --reporters ai
+```
+
+2. Alternatively, if the project already configures `jscpd` or another local linter script in `package.json` / `Makefile`, run the project's existing read-only check command.
+3. If no clone detector is installed locally, inspect sibling files in the same module and shared utility directories with read-only code search (`rg` / IDE symbol search) to confirm no parallel twin was introduced.
+
+## 4. Reporting & Consolidation Workflow
+
+- **In-scope duplicates** (created during the current task): refactor into a clean shared helper before finishing, and run existing unit tests covering both call sites.
+- **Pre-existing out-of-scope duplicates** (discovered in untouched files, especially Type-3 pairs with asymmetric error handling or resource cleanup): report the exact file paths, line ranges, and behavioral divergence concisely to the user rather than rewriting unrelated files unprompted.
