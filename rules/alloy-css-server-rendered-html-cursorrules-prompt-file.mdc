@@ -37,7 +37,7 @@ yet: a modal, a menu, tabs, a form field.
 4. **No JavaScript for interactions.** A modal is a `<dialog>` opened with
    `commandfor` and `command="show-modal"`. A menu or drawer is a `popover`.
    An accordion is a `<details>`. Tabs are radio buttons. Look each one up in
-   `reference.md` and copy its markup.
+   https://alloyhtml.com/llms.txt and copy its markup.
 5. **Breakpoints go down.** A suffix applies at that width and below: `-lg`
    1200px, `-md` 992px, `-sm` 768px, `-xs` 576px. Write the desktop class
    first, then the smaller ones: `width-50 width-100-sm`. Not every family
