@@ -181,6 +181,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ### CSS and Styling
 
+- [Alloy CSS (Server-rendered HTML)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/alloy-css-server-rendered-html-cursorrules-prompt-file.mdc) - Writing server-rendered pages with Alloy CSS: only the kit's classes and values, dialogs, menus and tabs without JavaScript, and a class check.
 - [Landing Page Image Quality](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/landing-page-image-quality-cursorrules-prompt-file.mdc) - Avoiding placeholder or broken image URLs, using stable visual assets, and checking alt text, dimensions, licensing, and responsive behavior.
 - [Tailwind CSS (Next.js Guide)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-css-nextjs-guide-cursorrules-prompt-file.mdc) - Tailwind CSS development with Next.js integration.
 - [Tailwind (React, Firebase)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/tailwind-react-firebase-cursorrules-prompt-file.mdc) - Tailwind development with React and Firebase integration.
