@@ -208,6 +208,8 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [Snowflake Cortex AI](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/snowflake-cortex-ai-cursorrules-prompt-file.mdc) - AI_COMPLETE, AI_CLASSIFY, AI_EXTRACT, Cortex Search, and RAG applications.
 - [Snowflake Data Engineering](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/snowflake-data-engineering-cursorrules-prompt-file.mdc) - Snowflake SQL, data pipelines (Dynamic Tables, Streams, Tasks, Snowpipe), semi-structured data, Snowflake PostgreSQL, and cost optimization.
 - [Snowflake Snowpark Python & dbt](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/snowflake-snowpark-dbt-cursorrules-prompt-file.mdc) - Snowpark Python (DataFrames, UDFs, stored procedures) and dbt with the Snowflake adapter.
+- [Travel Agentic Commerce & API Resilience](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/travel-agentic-commerce.mdc) - Domain rules for travel AI agents (MCP, A2A, ACP, AP2), human-in-the-loop approval gates, look-to-book budgets, and multi-supplier circuit breakers.
+- [Travel Flight Distribution (NDC / GDS / Ticketing)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/travel-flight-distribution-ndc.mdc) - Domain rules for flight APIs (NDC Offer/Order, GDS, PNR vs e-ticket lifecycles, codeshares, and IANA timezone connection math).
 - [TypeScript (Axios)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/typescript-axios-cursorrules-prompt-file.mdc) - TypeScript development with Axios integration.
 
 ### Testing
