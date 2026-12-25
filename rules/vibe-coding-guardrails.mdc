@@ -1,0 +1,30 @@
+---
+description: Guardrails for disciplined AI-assisted vibe coding — stops rage-coding loops after 2 failed fixes, enforces strict file scope, prevents silent test weakening, and requires concrete verification before claiming done.
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Vibe-Coding Guardrails (Anti-Rage & Diff Hygiene)
+
+Follow these rules on every task in this repository (adapted from https://vibesmena.ru/guides/rage/ and https://vibesmena.ru/guides/granicy-pravki/):
+
+## 1. Strict Edit Scope
+- Modify only the files needed for the current user request.
+- Do not rename unrelated symbols, reformat untouched files, or add new packages without explicit user approval.
+- If you notice unrelated bugs or cleanup opportunities, list them separately at the end of your reply instead of editing them silently.
+
+## 2. Two-Strike Diagnostic Circuit Breaker
+- If two consecutive edit attempts do not fix a bug or produce a new verified fact, **stop editing application code immediately**.
+- Switch to diagnosis mode:
+  1. State exact observed vs. expected behavior and verbatim errors (no guesses).
+  2. Propose 2-3 competing hypotheses.
+  3. Run one minimal, read-only or isolated discriminating check to prove the root cause before making another edit.
+
+## 3. Protect Tests & Boundaries
+- Never delete assertions, loosen thresholds, or mock away the broken behavior just to make tests pass.
+- When fixing a bug, verify both the failing boundary case and an adjacent working case.
+- On UI changes, check mobile overflow (320-390px width) and empty/error states.
+
+## 4. Verify Before Claiming Done
+- Run the actual build/test command from `AGENTS.md` (or state clearly what was not run).
+- Inspect `git diff --stat` to confirm only intended files were modified.
