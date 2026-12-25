@@ -320,6 +320,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 ## Directories
 
+- [awesome-cursor-claude-antigravity-rules](https://github.com/chenzhiwei951/awesome-cursor-claude-antigravity-rules) - Cross-IDE production rules & modular agent skills for Cursor, Claude Code, and Antigravity covering API security hardening, LLM FinOps, and full-stack shipping.
 - [CursorList](https://cursorlist.com)
 - [CursorDirectory](https://cursor.directory/)
 
