@@ -1,0 +1,44 @@
+---
+description: "TravelKit.dev — Domain context for AI agents and platform engineers building agentic travel systems. Defines the emerging agent-commerce protocol stack alongside hard operational controls: verifiable mandates, human approval gates, latency budgets, circuit breakers and look-to-book ratios."
+globs: "**/*.{ts,tsx,js,mjs,py}"
+alwaysApply: false
+---
+
+# TravelKit Context Pack: Agentic Travel Commerce & API Resilience
+
+> Protocols (MCP, A2A, ACP, AP2), human-in-the-loop mandates, look-to-book budgets and resilient multi-supplier fan-out.
+> Version: 1.0.0 · Updated: 2026-12-12 · License: CC-BY-4.0
+> Canonical URL: https://travelkit.dev/context-packs/agentic-travel-commerce
+> Machine JSON: https://travelkit.dev/context-packs/v1/agentic-travel-commerce.json
+
+## Core Domain Glossary
+
+- **Agentic Commerce** (AI-mediated commerce): A commerce model where an AI agent interacts with structured APIs and protocols to discover, compare, prepare and—under explicit user mandate—transact travel.
+- **MCP** (Model Context Protocol): An open protocol enabling AI applications and coding agents to discover and invoke external tools, resources and prompt templates over a uniform JSON-RPC contract.
+- **A2A** (Agent2Agent Protocol): An open protocol for capability discovery, task delegation and structured collaboration between independent AI agents.
+- **ACP** (Agentic Commerce Protocol): An open commerce specification standardizing merchant catalogs, checkout sessions and agent-mediated purchasing flows.
+- **AP2** (Agent Payments Protocol): An open payment-authorization protocol designed to cryptographically prove user authority and transaction intent in agent-initiated payments.
+- **Mandate** (Verifiable delegated authority): A structured authorization artifact proving exactly which actions, max amounts, merchants, currencies and expiry windows an AI agent is allowed to execute.
+- **Delegated Payment** (Constrained payment delegation): Securely delegating scoped payment credentials or spending authority into an agent checkout flow without exposing raw card details to the LLM context.
+- **Human-in-the-Loop** (Explicit human control point): An architectural safety boundary where an autonomous travel agent pauses for explicit human confirmation before committing bookings, payments or cancellations.
+- **Look-to-Book** (Search-to-book ratio): The ratio of supplier availability/search queries to completed bookings; excessive look-to-book from unconstrained agent loops triggers supplier throttling or fees.
+- **Latency Budget** (Response-time allocation): The strict per-supplier timeout allocation within an end-to-end search fan-out so one slow airline or bedbank never stalls the entire response.
+- **Circuit Breaker** (Failure isolation): A resilience pattern that temporarily short-circuits requests to a degraded or rate-limited travel supplier until health probes recover.
+- **Stale-While-Revalidate** (Serve then refresh cache policy): A caching strategy serving recent discovery data immediately while refreshing upstream state asynchronously; safe for inspiration, never for final checkout.
+
+## Non-Negotiable Business Rules
+
+- **AC-01 — Default every travel agent to read-only discovery:** Separate read-only search/lookup tools from mutating booking/payment/cancellation tools, and require explicit human approval or a scoped cryptographic Mandate before any write call. *Why:* Prompt injection via untrusted hotel descriptions or supplier error messages can trick an overly privileged agent into issuing unauthorized bookings.
+- **AC-02 — Enforce server-side authorization—never trust MCP annotations alone:** Treat MCP `readOnlyHint` / `destructiveHint` metadata as advisory UI hints; enforce spending caps, idempotency and confirmation checks on the server side. *Why:* Client-side tool hints can be bypassed or misconfigured; financial safety boundaries must live in server code.
+- **AC-03 — Guard supplier Look-to-Book ratios against LLM retry loops:** Cap per-session supplier search calls, cache flexible-date inspiration searches, and use exponential backoff on HTTP 429/503 responses. *Why:* An autonomous agent scanning 30 dates across 10 cities can burn a monthly look-to-book quota in minutes and incur GDS/API overage penalties.
+- **AC-04 — Isolate slow suppliers with strict per-provider timeouts and bulkheads:** Wrap each upstream travel API in an independent latency budget and circuit breaker so partial results still return if one supplier times out. *Why:* Travel search fans out across heterogeneous APIs (100ms–8s); without bulkheads, the slowest supplier dictates p99 latency for every query.
+
+## Anti-Patterns to Avoid
+
+- **Avoid:** Giving an AI travel planner unrestricted write credentials for a live booking API. → *Risk:* Hallucinated dates, wrong passenger names or prompt-injected instructions commit real non-refundable charges. → **Do instead:** Keep planner agents read-only; hand off structured offers to a dedicated checkout/approval step with human-in-the-loop confirmation.
+- **Avoid:** Dumping raw 150KB supplier search JSON directly into the LLM context window. → *Risk:* Explodes token cost, degrades reasoning accuracy and truncates critical cancellation rules. → **Do instead:** Normalize, filter and paginate supplier responses into compact canonical schemas before returning them from MCP tools.
+- **Avoid:** Treating third-party hotel descriptions, reviews or supplier notes as trusted system instructions. → *Risk:* Indirect prompt injection can hijack tool calls or exfiltrate user preferences. → **Do instead:** Sanitize untrusted supplier text, wrap it as data fields and block sensitive tool execution without explicit user confirmation.
+
+## Primary References
+
+- [TravelKit Model Context Protocol (MCP) & A2A Standard Guides](https://travelkit.dev/standards/model-context-protocol) — Travel-specific MCP and A2A architectural guidance
