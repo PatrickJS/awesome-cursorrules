@@ -315,6 +315,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 ### Documentation
 
 - [Gherkin Style Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/gherkin-style-testing-cursorrules-prompt-file.mdc) - Behavior-driven scenarios and acceptance criteria.
+- [MCP Security & Rug-Pull Firewall](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/mcp-security-firewall-cursorrules-prompt-file.mdc) - Pre-flight MCP supply-chain verification, Lethal Trifecta prevention, and runtime tool-pinning guardrails.
 - [How-To Documentation](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/how-to-documentation-cursorrules-prompt-file.mdc) - Task-oriented guides and procedural documentation.
 - [README Best Practices](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/readme-best-practices-cursorrules-prompt-file.mdc) - README documentation with best practices integration.
 
