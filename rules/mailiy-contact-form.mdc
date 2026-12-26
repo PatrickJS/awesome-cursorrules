@@ -30,14 +30,25 @@ Use this rule when the user wants a contact, feedback or signup form on a site t
 ## JavaScript
 
 ```js
-const response = await fetch("https://mailiy.com/api/submit", {
-  method: "POST",
-  headers: { "content-type": "application/json", accept: "application/json" },
-  body: JSON.stringify({ access_key: "YOUR-ACCESS-KEY", email, message }),
+const form = document.querySelector('form[action="https://mailiy.com/api/submit"]');
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  let result = { success: false };
+  try {
+    const response = await fetch(form.action, {
+      method: "POST",
+      headers: { accept: "application/json" },
+      body: new FormData(form),
+    });
+    result = await response.json();
+  } catch {
+    // Offline, or the answer was not JSON: result.success stays false.
+  }
 });
-const result = await response.json();
 ```
 
+- Send the whole form with `FormData`. A hand-written list of fields easily leaves out `botcheck`, and then the honeypot does nothing. If you send JSON, include the value of `botcheck`.
 - `result.success` is `true` or `false`. Failed answers carry a `code`, for example `rate_limited` or `captcha_failed`. Show the visitor a short message for each case.
 - A 429 answer sends `Retry-After` in seconds. Do not retry in a loop.
 - Disable the submit button while the request runs, and keep the HTML `action` so the form still works without JavaScript.
