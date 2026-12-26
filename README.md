@@ -317,6 +317,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [Gherkin Style Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/gherkin-style-testing-cursorrules-prompt-file.mdc) - Behavior-driven scenarios and acceptance criteria.
 - [How-To Documentation](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/how-to-documentation-cursorrules-prompt-file.mdc) - Task-oriented guides and procedural documentation.
 - [README Best Practices](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/readme-best-practices-cursorrules-prompt-file.mdc) - README documentation with best practices integration.
+- [Product Launch Checklist](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/product-launch-checklist-cursorrules-prompt-file.mdc) - Launching an AI tool or SaaS: one-liner, category, free directory submission via API, honest launch steps.
 
 ## Directories
 
