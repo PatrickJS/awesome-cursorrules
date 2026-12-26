@@ -26,7 +26,7 @@ When installing, configuring, or editing Model Context Protocol (MCP) servers:
 - Wrap untrusted stdio MCP servers with a hash-pinning runtime firewall (e.g. `python -m ouroboros_sentinel proxy --lock mcp-lock.json -- <cmd>`) to enforce SHA-256 tool-contract pinning, outbound argument DLP, and inbound tool-output prompt-injection quarantine.
 
 ## 4. Secure MCP Tool Handlers (Python & TypeScript)
-- **TypeScript/Node:** Use `execFileSync(binary, argv, { shell: false })` instead of shell-interpolated `execSync(\`...\`)`.
+- **TypeScript/Node:** Use `execFileSync(binary, argv, { shell: false })` instead of shell-interpolated `execSync(`...`)`.
 - **Python:** Never pass untrusted tool arguments to `eval()`, `exec()`, `os.system()`, or `subprocess.*(..., shell=True)`; validate file paths with `Path.resolve().is_relative_to(base)` and enforce host allowlists on outbound HTTP calls.
 
 *Reference implementation (MIT): [nedjmekqr/ouroboros-sentinel](https://github.com/nedjmekqr/ouroboros-sentinel).*
