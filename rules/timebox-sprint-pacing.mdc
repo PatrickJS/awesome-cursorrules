@@ -1,6 +1,5 @@
 ---
-description: Enforces 4-phase wall-clock sprint pacing (Roadmap, Focus, Wrap-Up, Hard Stop) to prevent scope creep and open-ended loops during timed coding sessions.
-globs: **/*
+description: Enforces 4-phase wall-clock sprint pacing (Roadmap, Focus, Wrap-Up, Finalization, and Hard Stop) to prevent scope creep and open-ended loops during timed coding sessions.
 alwaysApply: false
 ---
 
@@ -18,10 +17,11 @@ If no wall-clock tool (such as a local MCP clock) is connected, label pacing exp
 
 ## 4-Phase Pacing Bands
 
-- **0–15% — Roadmap:** Lock one concrete goal, 2–3 verifiable deliverables sized to the budget, and an explicit non-goal list. Start executing Step 1 in the same turn.
-- **15–70% — Focus:** Work in small, scannable edits and test runs. Reject scope creep: park unrelated cleanups, refactors, and bonus ideas in a short "Parked" list instead of executing them mid-sprint.
-- **70–90% — Wrap-Up:** Stop starting new features or refactors. Finish the highest-value in-progress deliverable and run verification checks (tests, typecheck, or build).
-- **90–100% — Finalize & Hard Stop:** Stop editing immediately at deadline (`00:00`). Report honest completion status (`verified`, `partial_verified`, or `unverified`), what is done, what was deferred, and a copy-paste handoff prompt for the next session.
+- **0% to <15% — Roadmap:** Lock one concrete goal, 2–3 verifiable deliverables sized to the budget, and an explicit non-goal list. Start executing Step 1 in the same turn.
+- **15% to <70% — Focus:** Work in small, scannable edits and test runs. Reject scope creep: park unrelated cleanups, refactors, and bonus ideas in a short "Parked" list instead of executing them mid-sprint.
+- **70% to <90% — Wrap-Up:** Stop starting new features or refactors. Finish the highest-value in-progress deliverable and run verification checks (tests, typecheck, or build).
+- **90% to <100% — Finalization:** Lock edits, finish final verification checks, and prepare the sprint summary so nothing is left half-verified at the deadline.
+- **100% — Hard Stop:** Stop editing immediately at deadline (`00:00`). Report honest completion status (`verified`, `partial_verified`, or `unverified`), what is done, what was deferred, and a copy-paste handoff prompt for the next session.
 
 ## Core Rules
 
