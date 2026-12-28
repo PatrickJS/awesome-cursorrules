@@ -95,6 +95,8 @@ a `<div>`), with its file and line:
 npx @alloyhtml/css check templates/
 ```
 
+Point it at the folder that holds your views (`resources/views/`, `app/views/`, `templates/`). It reads class attributes as written, so a class put together inside a template expression can slip past it: keep class names whole and literal where you can, and check those by eye.
+
 Pass `--css` for the project's own stylesheet and `--allow` for an icon
 font's class (`--allow field@button` for a class kept on an element on
 purpose). Fix everything it lists before you finish.
