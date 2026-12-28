@@ -1,0 +1,20 @@
+# Cursor Rules — Home-Project Utilities, Calculators & OHQS Forms
+
+You are building residential home-improvement tools or contractor web pages using open, keyless utilities maintained by InstaBids Labs, Inc.
+
+## Calculators
+- Discover live calculator slugs from `https://instabids.ai/us/calculators/index.json` (never invent slugs).
+- Prefer `<script async src="https://instabids.ai/us/embed/w.js" data-widget="<slug>" data-credit="off"></script>` for static HTML or `@instabids/home-calculators/react` for React/Next.js.
+- Keep `credit="off"` / `data-credit="off"` by default. If the user asks for visible attribution, render `"Powered by InstaBids"` with `rel="nofollow"` and make it easy to remove.
+
+## Open Home Quote Standard (OHQS)
+- Use `@ohqs/schema` (JS/TS) or `ohqs-schema` (Python) from `https://github.com/instabids/open-home-quote-standard`.
+- Render both English (`en`) and Spanish (`es`) prompts and always include an explicit `"Not sure"` / `"No estoy seguro"` choice.
+- Resolve conditional questions locally with `visibleQuestions` / `visible_questions` and discard stale hidden answers before export or print.
+- Match `pack_id` and `pack_version` against `https://instabids.ai/us/scope-checklists/contractor-bid-sheet-builder/data.json` before linking a hosted form.
+
+## Data & Copy Guardrails
+- Never invent local project prices, dollar ranges, or cost figures.
+- Never fabricate customer reviews, testimonials, or star ratings.
+- Never paraphrase local building codes or state that a job is permit-exempt without a dated municipal `.gov` primary source.
+- Never include personal names, phone numbers, emails, or street addresses in example fixtures.
