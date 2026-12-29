@@ -311,6 +311,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 ### Security
 
 - [DevSecOps, SSDLC, and AppSec](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/security-devsecops-ssdls-appsec.mdc) - Secure coding, secret handling, dependency hygiene, authentication, authorization, security testing, and compliance documentation.
+- [Supabase RLS (Security)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/supabase-rls.mdc) - Safe Supabase row level security by default: RLS on every table, owner-scoped policies per operation, per-table grants, security_invoker views, private storage, no service_role key in client code.
 
 ### Documentation
 
