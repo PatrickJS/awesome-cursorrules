@@ -9,6 +9,7 @@ alwaysApply: true
 Follow these rules on every task in this repository (adapted from https://vibesmena.ru/guides/rage/ and https://vibesmena.ru/guides/granicy-pravki/):
 
 ## 1. Strict Edit Scope
+- Before editing a Git worktree, record `git status --short --untracked-files=all` and inspect existing changes so you can distinguish your edits from earlier work.
 - Modify only the files needed for the current user request.
 - Do not rename unrelated symbols, reformat untouched files, or add new packages without explicit user approval.
 - If you notice unrelated bugs or cleanup opportunities, list them separately at the end of your reply instead of editing them silently.
@@ -26,5 +27,5 @@ Follow these rules on every task in this repository (adapted from https://vibesm
 - On UI changes, check mobile overflow (320-390px width) and empty/error states.
 
 ## 4. Verify Before Claiming Done
-- Run the actual build/test command from `AGENTS.md` (or state clearly what was not run).
-- Inspect `git diff --stat` to confirm only intended files were modified.
+- Find the relevant checks in `AGENTS.md`, the project documentation, and build configuration such as `package.json`. Run the applicable checks and report results. If a command is missing or cannot run, describe what remains unverified and why.
+- Compare `git status --short --untracked-files=all` with the initial state. Review `git diff`, `git diff --cached`, and the contents of new files in scope to verify your changes and preserve earlier work.
