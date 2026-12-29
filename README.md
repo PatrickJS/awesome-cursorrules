@@ -189,6 +189,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [JavaScript (Astro, Tailwind CSS)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/javascript-astro-tailwind-css-cursorrules-prompt-f.mdc) - JavaScript development with Astro and Tailwind CSS integration.
 - [React (Styled Components)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/react-styled-components-cursorrules-prompt-file.mdc) - React development with Styled Components integration.
 - [React (Chakra UI)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/react-chakra-ui-cursorrules-prompt-file.mdc) - React development with Chakra UI integration.
+- [Layout Remix & Geometry Guard (HTML, CSS, React, Vue)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/layout-remix-geometry-guard.mdc) - Five-role color token coordination, macro Grid layout mirroring/stacking, form-order preservation, and overflow/collision geometry checks.
 - [RTL / Right-to-Left (i18n, Tailwind, React Native)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/rtl-right-to-left-i18n-cursorrules-prompt-file.mdc) - RTL development with logical CSS properties, Tailwind logical classes, bidirectional text, and automated auditing via rtlify-ai.
 - [Toss-Style Design System](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/toss-style-design-system.mdc) - Disciplined product UI with restrained color, grayscale hierarchy, typography, cards, metrics, dark mode, and accessibility.
 
