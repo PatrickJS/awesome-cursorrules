@@ -177,6 +177,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [DragonRuby Best Practices](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/dragonruby-best-practices-cursorrules-prompt-file.mdc) - DragonRuby development with best practices integration.
 - [GameMaker GML](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/gamemaker-gml.mdc) - GameMaker Language projects, objects, events, rooms, data structures, and performance-minded gameplay code.
 - [Graphical Apps Development](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/graphical-apps-development-cursorrules-prompt-file.mdc) - Interactive visual application development.
+- [Three.js, GLB Draco & VRM 3D Pipeline](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/threejs-glb-draco-vrm-3d-pipeline.mdc) - WebGL/Three.js GLB Draco compression, VRM 0.x/1.0 humanoid avatars, and watertight STL validation.
 - [Unity (C#)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/unity-cursor-ai-c-cursorrules-prompt-file.mdc) - Unity development with C# integration.
 
 ### CSS and Styling
