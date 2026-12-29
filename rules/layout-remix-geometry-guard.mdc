@@ -10,7 +10,7 @@ alwaysApply: false
 
 - Coordinate every page variation through five scoped CSS custom properties: `--ui-ink`, `--ui-surface`, `--ui-accent`, `--ui-white`, and `--ui-edge`.
   > WHY: Driving backgrounds, cards, borders, and controls from a single five-token tuple prevents clashing gradients and guarantees predictable contrast across light, split, and dark themes.
-- Enforce WCAG AA contrast (`>= 4.5:1` for body copy, `>= 3:1` for interactive controls and icons) whenever switching surface polarity.
+- Enforce WCAG AA contrast (`>= 4.5:1` for normal-size text including button and control labels, `>= 3:1` for large text, non-text control boundaries, and icons) whenever switching surface polarity.
   > WHY: Automated theme or palette swaps commonly produce low-contrast text when surface luminance flips without paired foreground tokens.
 
 ## Macro Layout Restructuring
@@ -29,5 +29,5 @@ alwaysApply: false
 
 ## Per-Group Geometry Verification
 
-- After restyling or restructuring a layout section, verify at desktop (`1280px`) and mobile (`390px`) widths that `scrollWidth <= clientWidth`, sibling bounding boxes do not overlap, leaf text blocks do not suffer vertical line-wrap spikes, and interactive controls remain visible.
+- After restyling or restructuring a layout section, verify at desktop (`1280px`) and mobile (`390px`) widths that `scrollWidth <= clientWidth`, in-flow sibling bounding boxes do not collide (excluding intentional positioned overlays such as anchored input icons), leaf text blocks do not suffer vertical line-wrap spikes, and interactive controls remain visible.
   > WHY: Catching overflow and collision regressions per group allows immediate fallback to safe surface/radius restyling instead of shipping broken layouts.
