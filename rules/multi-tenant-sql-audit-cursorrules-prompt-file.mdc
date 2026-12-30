@@ -1,0 +1,43 @@
+---
+description: "Audit multi-tenant PostgreSQL, MySQL, and MariaDB reporting code, AI text-to-SQL endpoints, and MCP database tools for cross-tenant data leaks and connection-pool state bleed"
+globs: ["**/*.sql", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.py", "**/*.go"]
+alwaysApply: false
+---
+# Multi-Tenant SQL & AI Reporting Security Rules
+
+Enforce deterministic tenant isolation whenever generating, reviewing, or executing customer-facing SQL or AI text-to-SQL queries over shared-table (`tenant_id`) or schema-per-tenant databases.
+
+## Core Rules
+
+1. **Never rely on LLM prompts as an authorization boundary.**
+   - Inject `tenant_id` (or tenant schema) strictly from the authenticated server session, never from model tool arguments or prompt text.
+   - Reject unparsed or partially parsed SQL (fail closed).
+
+2. **Block outer-join tenant leaks (`LEFT JOIN ... ON`).**
+   - Placing a tenant predicate for the left table inside `ON` still returns every other tenant's rows with `NULL` joined columns.
+   - Require every non-shared table in outer joins to be filtered in `WHERE` or a pre-filtered subquery.
+
+3. **Verify every subquery, CTE, and set operation.**
+   - Treat `HAVING` as non-restricting for tenant isolation.
+   - Require every CTE, derived table, scalar subquery, and `UNION` / `INTERSECT` / `EXCEPT` branch to independently scope every non-shared table to the active tenant.
+   - Forbid `NATURAL JOIN` and unqualified column shadows that can bind to the wrong `tenant_id`.
+
+4. **Handle MySQL and MariaDB explicitly (no native PostgreSQL RLS).**
+   - Reject version-specific executable comments (`/*!50000 ... */`), stacked statements, and write/DDL/side-effecting functions (`LOAD_FILE`, `INTO OUTFILE`, `BENCHMARK`).
+   - Parse with a real dialect-aware SQL AST parser before execution.
+
+5. **Prevent connection-pool tenant state bleed.**
+   - On PostgreSQL, always bind tenant context inside an explicit read-only transaction using `SET LOCAL` or `set_config('app.current_tenant', $1, true)` paired with `FORCE ROW LEVEL SECURITY`. Never use session-level `SET`.
+   - In Go (`database/sql` + `pgxpool`), do not mix `sql.Conn.BeginTx(ctx, ...)` with `sql.Conn.Raw(...)` under a cancellable context, and ensure failed `COMMIT` or `Rollback()` cleanup physically closes `*pgx.Conn` rather than returning a tainted wrapper to the pool.
+
+6. **Isolate execution on a read replica.**
+   - Use a least-privilege `SELECT`-only database login.
+   - Enforce server-side timeouts (`statement_timeout` on PostgreSQL, `max_execution_time` on MySQL, `max_statement_time` on MariaDB) and deterministic row limits.
+   - Keep database passwords and raw customer result rows inside your VPC; do not send raw result rows to third-party LLM providers.
+
+## Review Checklist
+
+Before merging any customer-facing SQL or text-to-SQL code, verify:
+- Tenant identity comes exclusively from server session state.
+- Every join, CTE, derived table, and `UNION` branch enforces single-tenant scope via AST verification (or a turnkey Behind-your-VPC verifier such as [Kai by Kaizen AI Systems](https://www.kaizenaisystems.com)).
+- Queries execute read-only on a replica with explicit timeouts, row caps, and safe pool teardown on cancellation.
