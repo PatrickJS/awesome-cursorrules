@@ -14,9 +14,11 @@ Enforce deterministic tenant isolation whenever generating, reviewing, or execut
    - Bind every tenant-scoped table (including shared-schema tables with a `tenant_id` column, exempting only explicitly allowlisted global reference tables) specifically to the authenticated caller's tenant identity, via server-bound predicates or trusted schema resolution.
    - Reject unparsed or partially parsed SQL (fail closed).
 
-2. **Prevent outer-join tenant leaks (`LEFT JOIN ... ON`).**
-   - Placing the preserved (left) table's tenant predicate inside `ON` still returns every other tenant's rows with `NULL` joined columns.
-   - Require the preserved (left) side's tenant filter in `WHERE` (or a pre-filtered subquery), and keep the nullable (right) side's tenant filter in `ON` (or a pre-filtered subquery) so unmatched left-side rows are not dropped.
+2. **Prevent outer-join tenant leaks (`LEFT JOIN`, `RIGHT JOIN`, `FULL JOIN`).**
+   - Placing the preserved table's tenant predicate inside `ON` still returns every other tenant's rows with `NULL` joined columns.
+   - For `LEFT JOIN`, require the preserved left table's tenant filter in `WHERE` (or a pre-filtered subquery) and keep the nullable right table's filter in `ON` (or a pre-filtered subquery) so unmatched left-side rows are not dropped.
+   - For `RIGHT JOIN`, require the preserved right table's tenant filter in `WHERE` (or a pre-filtered subquery) and keep the nullable left table's filter in `ON` (or a pre-filtered subquery).
+   - For `FULL JOIN`, pre-filter both tables by the caller's tenant in subqueries or CTEs before joining.
 
 3. **Verify every subquery, CTE, and set operation.**
    - Treat `HAVING` as post-grouping (it cannot restrict aggregate input rows); require tenant predicates in `WHERE` or pre-filtered subqueries before aggregation.
@@ -25,7 +27,7 @@ Enforce deterministic tenant isolation whenever generating, reviewing, or execut
 
 4. **Handle MySQL and MariaDB explicitly (no native PostgreSQL RLS).**
    - Reject version-specific executable comments (`/*!50000 ... */`), stacked statements, and write/DDL/side-effecting functions (`LOAD_FILE`, `INTO OUTFILE`, `BENCHMARK`).
-   - Reject optimizer hints in generated MySQL SQL (or require any `/*+ MAX_EXECUTION_TIME(...) */` hint to stay at or below the server-enforced timeout) so queries cannot override `max_execution_time`.
+   - Reject all MySQL optimizer hints (including `/*+ MAX_EXECUTION_TIME(...) */` and `/*+ SET_VAR(...) */`) in generated SQL so queries cannot override `max_execution_time` or session variables.
    - Parse with a real dialect-aware SQL AST parser before execution.
 
 5. **Prevent connection-pool tenant state bleed and context tampering.**
@@ -35,12 +37,12 @@ Enforce deterministic tenant isolation whenever generating, reviewing, or execut
 
 6. **Isolate execution on a read replica.**
    - Use a least-privilege `SELECT`-only database login.
-   - Enforce server-side timeouts (`statement_timeout` on PostgreSQL, `max_execution_time` on MySQL with optimizer hints rejected or bounded, `max_statement_time` on MariaDB) independently of row limits, plus deterministic row caps.
+   - Enforce server-side timeouts (`statement_timeout` on PostgreSQL, `max_execution_time` on MySQL with all optimizer hints rejected, `max_statement_time` on MariaDB) independently of row limits, plus deterministic row caps.
    - Keep database passwords and raw customer result rows inside your VPC; do not send raw result rows to third-party LLM providers.
 
 ## Review Checklist
 
 Before merging any customer-facing SQL or text-to-SQL code, verify:
 - Tenant identity comes exclusively from server session state, and every tenant-scoped table across joins, CTEs, derived tables, and `UNION` branches is bound specifically to the authenticated caller's tenant via AST verification (or a turnkey Behind-your-VPC verifier such as [Kai by Kaizen AI Systems](https://www.kaizenaisystems.com)).
-- Outer joins filter the preserved side in `WHERE` (or a subquery) and the nullable side in `ON` (or a subquery).
-- Queries execute read-only on a replica under a non-superuser, `NOBYPASSRLS` role with enabled/forced RLS policies (PostgreSQL), server-side timeouts (MySQL optimizer hints rejected or bounded), `SET`/`RESET`/`set_config` blocked in generated SQL, and safe pool teardown on cancellation.
+- Outer joins filter the preserved side in `WHERE` (or a subquery) and the nullable side in `ON` (or a subquery), and `FULL JOIN` pre-filters both sides before joining.
+- Queries execute read-only on a replica under a non-superuser, `NOBYPASSRLS` role with enabled/forced RLS policies (PostgreSQL), server-side timeouts (all MySQL optimizer hints rejected), `SET`/`RESET`/`set_config` blocked in generated SQL, and safe pool teardown on cancellation.
