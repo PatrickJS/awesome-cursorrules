@@ -54,4 +54,4 @@ python3 ./my_game/verify.py
 8. **Modules (18) & Platform Honesty**:
    - Always specify `COMPONENTS` in `find_package(Reify 0.3 CONFIG REQUIRED COMPONENTS ...)`.
    - Core Production (15): `core`, `sim`, `session`, `physics`, `gfx`, `geo`, `anim`, `scene`, `audio`, `audio_device`, `ui`, `platform`, `verify`, `vfx`, `world` (+ optional Linux `rt_gfx`). Standalone / Experimental (3): `jit`, `continuum`, `consensus`.
-   - `reify play --game "$GAME" --assets ./scene_manifest.json` renders 3D natively on both **macOS Apple Silicon Metal** and **Linux Vulkan**. `visual_quality` is always `"not_measured"`.
+   - `reify play --game "$GAME" --assets ./my_game/scene_manifest.json` renders 3D natively on both **macOS Apple Silicon Metal** and **Linux Vulkan**. `visual_quality` is always `"not_measured"`.
