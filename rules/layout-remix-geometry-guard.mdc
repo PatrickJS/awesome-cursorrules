@@ -1,0 +1,33 @@
+---
+description: Disciplined HTML, CSS, and React/Vue layout remixing rules with five-role color tokens, form-order preservation, and bounding-box geometry guards
+globs: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.html", "**/*.css"]
+alwaysApply: false
+---
+
+# Layout Remixing and Geometry Guard Rules
+
+## Five-Role Token Discipline
+
+- Coordinate every page variation through five scoped CSS custom properties: `--ui-ink`, `--ui-surface`, `--ui-accent`, `--ui-white`, and `--ui-edge`.
+  > WHY: Driving backgrounds, cards, borders, and controls from a single five-token tuple prevents clashing gradients and guarantees predictable contrast across light, split, and dark themes.
+- Enforce WCAG AA contrast (`>= 4.5:1` for normal-size text including button and control labels, `>= 3:1` for large text, non-text control boundaries, and icons) whenever switching surface polarity.
+  > WHY: Automated theme or palette swaps commonly produce low-contrast text when surface luminance flips without paired foreground tokens.
+
+## Macro Layout Restructuring
+
+- Support structural exploration across two-column splits (left-right mirroring, asymmetric `1.3fr 1fr` split panels, centered vertical stacks) and feature card grids (Bento spans, editorial rows) using CSS Grid tracks that collapse cleanly to `minmax(0, 1fr)` below `860px`.
+  > WHY: CSS Grid track and `order` adjustments let developers explore distinct visual architectures without duplicating markup or breaking mobile responsiveness.
+- Preserve existing event handlers, router links, ARIA attributes, keyboard tab order, and real product copy during visual restyling.
+  > WHY: Visual iteration must never regress functional application behavior or accessibility semantics.
+
+## Form and Control Integrity
+
+- Keep form fields, labels, and verification/captcha rows in their exact original sequence during any surrounding layout mirror or stack transform.
+  > WHY: Reordering form inputs breaks user mental models, autofill behavior, and tab navigation.
+- Preserve `width: 100%` on primary full-width text inputs and submit buttons, and keep positioned leading/trailing field icons anchored inside relative input wrappers.
+  > WHY: Wrapping or restyling controls with `inline-block` or `width: auto` shrinks primary CTAs and detaches positioned icons.
+
+## Per-Group Geometry Verification
+
+- After restyling or restructuring a layout section, verify at desktop (`1280px`) and mobile (`390px`) widths that `scrollWidth <= clientWidth`, sibling bounding boxes (both in-flow and out-of-flow) do not suffer unintended collisions, allowing explicit intentional overlays (such as anchored input icons, open modal dialogs, popovers, or dropdowns) to cover underlying background content while keeping text in the active layer readable, leaf text blocks do not suffer vertical line-wrap spikes, and interactive controls remain visible.
+  > WHY: Catching overflow and collision regressions per group allows immediate fallback to safe surface/radius restyling instead of shipping broken layouts.
