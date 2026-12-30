@@ -55,7 +55,10 @@ fastscan clones ./packages/<edited-package> --against ./packages/<shared-core> -
 ```
 
 2. Alternatively, if the project already configures `jscpd` or another local linter script in `package.json` / `Makefile`, run the project's existing read-only check command.
-3. If no clone detector is installed locally (or if an external symlink triggered this fallback), inspect sibling files in the same module and shared utility directories with read-only code search (`rg` / IDE symbol search)—checking the resolved realpath of each explicit search root first and skipping (and reporting) any root that resolves outside the active workspace.
+3. If no clone detector is installed locally or an external symlink triggered this fallback, search only the relevant module and shared source directories.
+   - Resolve the workspace and each search root to their real paths. Skip and report any root that cannot be resolved or falls outside the workspace. Pass only verified, canonical directories to the search.
+   - Run `rg --no-config --no-ignore --no-follow --glob '!node_modules' --glob '!vendor' -F -- "$snippet" "$verified_source_dir"` for each directory. This ignores parent and symlinked ignore files, disables user configuration, and skips hidden paths and nested symlinks. Limit the search to source because ignore rules are disabled.
+   - If those boundaries cannot be enforced, report the skipped search.
 
 ## 4. Reporting & Consolidation Workflow
 
