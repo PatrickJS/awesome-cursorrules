@@ -15,9 +15,9 @@ alwaysApply: false
 Follow these rules strictly when creating or editing Reify v0.3.0 games (`https://github.com/reify-engine/reify`, `Apache-2.0 OR MIT`).
 
 ## 1. Install & Manual Reference
-- Check `command -v reify`. If missing:
-  - macOS / Homebrew: `brew install reify-engine/tap/reify`
-  - macOS ARM64 / Linux x86_64: `curl -fsSL https://reify-engine.dev/install.sh | sh`
+- Check `reify --version` and ensure it reports `0.3.0`. If missing or on an older version:
+  - macOS / Homebrew: `brew install reify-engine/tap/reify` (or `brew upgrade reify-engine/tap/reify`)
+  - macOS ARM64 / Linux x86_64 (pinned v0.3.0): `curl -fsSL https://reify-engine.dev/install.sh | sh -s -- --version v0.3.0`
 - Download the full 882-line manual locally before coding ABI v3 structs or CLI commands:
   ```sh
   curl -fsSL https://reify-engine.dev/llms-full.txt -o /tmp/reify-manual.txt
@@ -32,14 +32,16 @@ EXT=$([ "$(uname -s)" = Darwin ] && echo dylib || echo so)
 GAME="./my_game/build/bin/libmy_game.${EXT}"
 reify run --game "$GAME" --mode bot --seed 42 --ticks 180 --record ./run.aei3
 reify run --game "$GAME" --mode replay --input ./run.aei3
-reify play --game "$GAME" --assets ./my_game/scene_manifest.json
+# Starter scaffold omits scene_manifest.json (HUD/simulation loop only).
+# Create ./my_game/scene_manifest.json per /tmp/reify-manual.txt before passing --assets for 3D rendering:
+reify play --game "$GAME"
 python3 ./my_game/verify.py
 ```
 - Never run `reify new-game` on an existing project directory unless you intend to overwrite all 5 starter files.
 - Always pass CLI flags as `--flag value` (never `--flag=value`).
 
 ## 3. Clean-Room ABI v3 & Simulation Guardrails
-1. **Pure Self-Contained POD State (`state_align >= 64`)**: One `alignas(64)` trivially-copyable struct exporting `ae_game_v3_entry` (208 B, 21 fn ptrs, layout hash `0x2aef63a7477ad85e`). No pointers, no `std::string`/`std::vector`, and **NEVER** keep authoritative state in `static std::unordered_map` / `static std::vector` sidecars. For `PhysicsWorld`, serialize `ae::physics::PhysicsSnapshot` (`save_snapshot()` / `restore_snapshot(..., /*allow_topology_rebuild=*/true)`) inside a fixed byte array in `State`. Zero in `create_v3`, validate a copy in `load_state`.
+1. **Pure Self-Contained POD State (`state_align >= 64`) vs. Separate ABI v3 Table**: Keep authoritative state in one `alignas(64)` trivially-copyable `State` struct (size padded to a multiple of 64 bytes; no pointers, no `std::string`/`std::vector`, and **NEVER** keep authoritative state in `static std::unordered_map` / `static std::vector` sidecars). Export the separate 208-byte ABI v3 dispatch table (21 fn ptrs, layout hash `0x2aef63a7477ad85e`) through `ae_game_v3_entry` — do not merge it into `State`. For `PhysicsWorld`, serialize `ae::physics::PhysicsSnapshot` (`save_snapshot()` / `restore_snapshot(..., /*allow_topology_rebuild=*/true)`) inside a fixed byte array in `State`. Zero in `create_v3`, validate a copy in `load_state`.
 2. **Zone A Determinism (0 `libm` across 237 files)**: Use integers or `ae::core::det_*` (`det_math.hpp`, `fixed_math.hpp`, `prng.hpp`, `hash.hpp`). No wall clock, no self-spawned threads, no unordered container iteration.
 3. **0-Based `pre_step_tick` in `ae_clock_event_sample`**: Fixed 60 Hz ticks, 48 kHz audio (800 samples/tick). `s.tick` increments during `step_v3` (input tick `T` -> summary tick `T + 1`, `cause_event_id = ((T + 1) << 32) | command_id`). Always pass 0-based `pre_step_tick` (`s.tick - 1` after increment) to `ae_clock_event_sample(&s.clock, pre_step_tick, 0u)`, NOT post-step `s.tick`. Always call `ae_frame_instance_3d_set_cause(&inst, cause)`.
 4. **Universal Zero-Bundled-Font Policy**: Installed SDKs ship **0** `.ttf` files. Built-in ASCII fallback works automatically; pass `--font <path.ttf>`, `scene_manifest.json` (`font.path`), or `$REIFY_FONT_PATH` for non-ASCII UTF-8 scripts.
