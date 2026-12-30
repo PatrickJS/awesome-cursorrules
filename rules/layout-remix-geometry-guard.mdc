@@ -29,5 +29,5 @@ alwaysApply: false
 
 ## Per-Group Geometry Verification
 
-- After restyling or restructuring a layout section, verify at desktop (`1280px`) and mobile (`390px`) widths that `scrollWidth <= clientWidth`, sibling bounding boxes (both in-flow and out-of-flow) do not suffer unintended collisions, allowing only explicit intentional overlays such as anchored input icons that do not obscure text, leaf text blocks do not suffer vertical line-wrap spikes, and interactive controls remain visible.
+- After restyling or restructuring a layout section, verify at desktop (`1280px`) and mobile (`390px`) widths that `scrollWidth <= clientWidth`, sibling bounding boxes (both in-flow and out-of-flow) do not suffer unintended collisions, allowing explicit intentional overlays (such as anchored input icons, open modal dialogs, popovers, or dropdowns) to cover underlying background content while keeping text in the active layer readable, leaf text blocks do not suffer vertical line-wrap spikes, and interactive controls remain visible.
   > WHY: Catching overflow and collision regressions per group allows immediate fallback to safe surface/radius restyling instead of shipping broken layouts.
