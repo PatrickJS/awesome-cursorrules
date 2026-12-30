@@ -1,0 +1,21 @@
+---
+description: Unslop UI look rules from https://unslopui.org
+alwaysApply: true
+---
+
+# Unslop UI rules
+Source: https://unslopui.org
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Do not give this page the usual generated look.
+
+- The page background is not a warm cream. A cooler near-white such as #F6F6F3 is fine. #F7F2E8 is not.
+- No violet, indigo, or purple gradient on a surface or inside a headline.
+- Do not set the page in Inter, Geist, Roboto, or system-ui alone. Pair a specific display face with a different text face.
+- No small uppercase label above a heading, and no 01 or a. section numbers.
+- No row of identical icon chips.
+- No colored glow, and no card inside a card.
+- Do not write "Trusted by 10,000+" unless the customers are named and linked.
+- Prefer periods to a stack of em dashes. Say what the product does.
+- Body text meets 4.5:1. Do not skip a heading level.
+- A fix names a real color, size, or measured count. Do not invent one.
