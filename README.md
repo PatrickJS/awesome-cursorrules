@@ -49,6 +49,7 @@ Cursor Project Rules enhance Cursor AI editor behavior with project-specific gui
 - [Directories](#directories)
 - [How to Use](#how-to-use)
 
+- [Ship-Ready Engineering Rules (TDD, PR Reviewer, Token-Saver)](./rules/ship-ready-engineering-cursorrules-prompt-file) - Zero-dependency MIT rules + [multi-target CLI](https://github.com/bugkerb/ship-ready-agent-kit)
 ## Why Cursor Rules
 
 Cursor rules help developers define project-specific instructions for Cursor AI. This repository uses the modern `.mdc` Project Rules format.

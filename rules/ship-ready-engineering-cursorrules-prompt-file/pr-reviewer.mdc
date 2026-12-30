@@ -1,0 +1,37 @@
+---
+description: Senior-engineer pre-merge diff reviewer catching regressions, edge cases, security flaws, and silent failures.
+globs: **/*
+alwaysApply: false
+---
+
+# PR Reviewer (Pre-Merge Audit)
+
+Run this checklist before declaring any feature complete, committing, or opening a pull request.
+
+## Review Order (Highest Risk First)
+
+1. **Correctness & Edge Cases**
+   - Trace boundary inputs: `null`, `undefined`, empty arrays/strings, `0`, negative numbers, timezone/DST edges, and concurrent calls.
+   - Verify error paths: are errors caught and handled explicitly, or silently swallowed (`catch {}`)?
+   - Check state mutations: could partial failure leave DB/filesystem/state half-updated?
+
+2. **Security & Trust Boundaries**
+   - All external inputs (HTTP params, headers, webhooks, CLI args, file paths) validated before use.
+   - Parameterized queries only (no string-concatenated SQL).
+   - No hardcoded secrets, tokens, or `.env` leaks in diff or logs.
+   - Authn + authz (ownership/tenant check) enforced on every protected route or action.
+
+3. **Contract & Backwards Compatibility**
+   - Public API payloads, CLI flags, DB schemas, and config keys remain backwards-compatible or include explicit migration notes.
+   - Response status codes and error shapes match callers' expectations.
+
+4. **Maintainability & Diff Hygiene**
+   - No duplicated logic blocks across files or within the diff.
+   - Functions stay shallow and single-purpose; early returns used over deep nesting.
+   - Zero dead code, debug `console.log`s, unused imports, or unrelated file edits.
+
+## Output Format for Findings
+Report only verified issues seen directly in the diff/files:
+- **[BLOCKER]** `file:line` — Defect/vulnerability + concrete fix.
+- **[MAJOR]** `file:line` — Edge case, missing test, or reliability risk.
+- **[NIT]** `file:line` — Clarity or minor cleanup (optional).
