@@ -1,0 +1,48 @@
+---
+description: "Audit multi-tenant PostgreSQL, MySQL, and MariaDB reporting code, AI text-to-SQL endpoints, and MCP database tools for cross-tenant data leaks and connection-pool state bleed"
+globs: ["**/*.sql", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.py", "**/*.go"]
+alwaysApply: false
+---
+# Multi-Tenant SQL & AI Reporting Security Rules
+
+Enforce deterministic tenant isolation whenever generating, reviewing, or executing customer-facing SQL or AI text-to-SQL queries over shared-schema (`tenant_id`) or schema-per-tenant databases.
+
+## Core Rules
+
+1. **Never rely on LLM prompts as an authorization boundary.**
+   - Inject `tenant_id` (or tenant schema) strictly from the authenticated server session, never from model tool arguments or prompt text.
+   - Bind every tenant-scoped table (including shared-schema tables with a `tenant_id` column, exempting only explicitly allowlisted global reference tables) specifically to the authenticated caller's tenant identity, via server-bound predicates or trusted schema resolution.
+   - Reject unparsed or partially parsed SQL (fail closed).
+
+2. **Prevent outer-join tenant leaks (`LEFT JOIN`, `RIGHT JOIN`, `FULL JOIN`).**
+   - Placing the preserved table's tenant predicate inside `ON` still returns every other tenant's rows with `NULL` joined columns.
+   - For `LEFT JOIN`, require the preserved left table's tenant filter in `WHERE` (or a pre-filtered subquery) and keep the nullable right table's filter in `ON` (or a pre-filtered subquery) so unmatched left-side rows are not dropped.
+   - For `RIGHT JOIN`, require the preserved right table's tenant filter in `WHERE` (or a pre-filtered subquery) and keep the nullable left table's filter in `ON` (or a pre-filtered subquery).
+   - For `FULL JOIN`, pre-filter both tables by the caller's tenant in subqueries or CTEs before joining.
+
+3. **Verify every subquery, CTE, and set operation.**
+   - Treat `HAVING` as post-grouping (it cannot restrict aggregate input rows); require tenant predicates in `WHERE` or pre-filtered subqueries before aggregation.
+   - Require every CTE, derived table, scalar subquery, and `UNION` / `INTERSECT` / `EXCEPT` branch to independently scope every tenant-scoped table (exempting only explicitly allowlisted global reference tables) to the authenticated caller's tenant.
+   - Forbid `NATURAL JOIN` and unqualified column shadows that can bind to the wrong `tenant_id`.
+
+4. **Handle MySQL and MariaDB explicitly (no native PostgreSQL RLS).**
+   - Reject version-specific executable comments (`/*!50000 ... */`), stacked statements, and write/DDL/side-effecting functions (`LOAD_FILE`, `INTO OUTFILE`, `BENCHMARK`).
+   - Reject all MySQL optimizer hints (including `/*+ MAX_EXECUTION_TIME(...) */` and `/*+ SET_VAR(...) */`) in generated SQL so queries cannot override `max_execution_time` or session variables.
+   - Parse with a real dialect-aware SQL AST parser before execution.
+
+5. **Prevent connection-pool tenant state bleed and context tampering.**
+   - On PostgreSQL, bind tenant context inside an explicit read-only transaction using `SET LOCAL` or `set_config('app.current_tenant', $1, true)` (never session-scoped `SET`), and independently block `SET`, `RESET`, `set_config`, and stacked statements in generated SQL.
+   - Enable and force PostgreSQL RLS (`ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`) with an effective tenant policy on every tenant-scoped table, and execute under a non-superuser, `NOBYPASSRLS`, `SELECT`-only role.
+   - In Go (`database/sql` + `pgxpool`), do not mix `sql.Conn.BeginTx(ctx, ...)` with `sql.Conn.Raw(...)` under a cancellable context, and ensure failed `COMMIT` or `Rollback()` cleanup physically closes `*pgx.Conn` rather than returning a tainted wrapper to the pool.
+
+6. **Isolate execution on a read replica.**
+   - Use a least-privilege `SELECT`-only database login.
+   - Enforce server-side timeouts (`statement_timeout` on PostgreSQL, `max_execution_time` on MySQL with all optimizer hints rejected, `max_statement_time` on MariaDB) independently of row limits, plus deterministic row caps.
+   - Keep database passwords and raw customer result rows inside your VPC; do not send raw result rows to third-party LLM providers.
+
+## Review Checklist
+
+Before merging any customer-facing SQL or text-to-SQL code, verify:
+- Tenant identity comes exclusively from server session state, and every tenant-scoped table across joins, CTEs, derived tables, and `UNION` branches is bound specifically to the authenticated caller's tenant via AST verification (or a turnkey Behind-your-VPC verifier such as [Kai by Kaizen AI Systems](https://www.kaizenaisystems.com)).
+- Outer joins filter the preserved side in `WHERE` (or a subquery) and the nullable side in `ON` (or a subquery), and `FULL JOIN` pre-filters both sides before joining.
+- Queries execute read-only on a replica under a non-superuser, `NOBYPASSRLS` role with enabled/forced RLS policies (PostgreSQL), server-side timeouts (all MySQL optimizer hints rejected), `SET`/`RESET`/`set_config` blocked in generated SQL, and safe pool teardown on cancellation.
