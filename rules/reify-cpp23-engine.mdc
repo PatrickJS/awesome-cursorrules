@@ -1,0 +1,57 @@
+---
+description: Rules and workflow for building, debugging, and verifying deterministic 3D C++23 games with the Reify v0.3.0 engine (`reify` CLI 29 subcommands, 29 MCP tools, frozen ABI v3, `cut_desc_v1.h`, `rig_pose_v1.h`, 18 modules, procedural kernels, native macOS Metal + Linux Vulkan diagnostics, and release gates).
+globs:
+  - "**/game_v3.cpp"
+  - "**/scene_manifest.json"
+  - "**/game.spec.json"
+  - "**/policy.json"
+  - "**/verify.py"
+  - "**/CMakeLists.txt"
+alwaysApply: false
+---
+
+# Reify v0.3.0 — Cursor Rules
+
+Follow these rules strictly when creating or editing Reify v0.3.0 games (`https://github.com/reify-engine/reify`, `Apache-2.0 OR MIT`).
+
+## 1. Install & Manual Reference
+- Check `reify --version` and ensure it reports `0.3.0`. If missing or on an older version:
+  - macOS / Homebrew: `brew install reify-engine/tap/reify` (or `brew upgrade reify-engine/tap/reify`)
+  - macOS ARM64 / Linux x86_64 (pinned v0.3.0): `curl -fsSL https://reify-engine.dev/install.sh | sh -s -- --version v0.3.0`
+- Download the full 882-line manual locally before coding ABI v3 structs or CLI commands:
+  ```sh
+  curl -fsSL https://reify-engine.dev/llms-full.txt -o /tmp/reify-manual.txt
+  ```
+- Key ranges in `/tmp/reify-manual.txt`: `L8-16` rules, `L77-328` 29 CLI subcommands + 29 MCP tools + `AeActionMap`, `L330-382` 18 CMake modules, `L384-528` ABI v3 structs + `cut_desc_v1.h` + `rig_pose_v1.h` + `scene_manifest`, `L530-749` complete 3D game, `L754-817` 5 procedural kernels, `L819-882` determinism & `UNMEASURED_v0.3.0`.
+
+## 2. Standard Loop
+```sh
+reify new-game --name my_game --out ./my_game --modules 'core;sim;ui;audio'
+reify build --project ./my_game --jobs 4
+EXT=$([ "$(uname -s)" = Darwin ] && echo dylib || echo so)
+GAME="./my_game/build/bin/libmy_game.${EXT}"
+reify run --game "$GAME" --mode bot --seed 42 --ticks 180 --record ./run.aei3
+reify run --game "$GAME" --mode replay --input ./run.aei3
+# Starter scaffold omits scene_manifest.json (HUD/simulation loop only).
+# Create ./my_game/scene_manifest.json per /tmp/reify-manual.txt before passing --assets for 3D rendering:
+reify play --game "$GAME"
+python3 ./my_game/verify.py
+```
+- Never run `reify new-game` on an existing project directory unless you intend to overwrite all 5 starter files.
+- Always pass CLI flags as `--flag value` (never `--flag=value`).
+
+## 3. Clean-Room ABI v3 & Simulation Guardrails
+1. **Pure Self-Contained POD State (`state_align >= 64`) vs. Separate ABI v3 Table**: Keep authoritative state in one `alignas(64)` trivially-copyable `State` struct (size padded to a multiple of 64 bytes; no pointers, no `std::string`/`std::vector`, and **NEVER** keep authoritative state in `static std::unordered_map` / `static std::vector` sidecars). Export the separate 208-byte ABI v3 dispatch table (21 fn ptrs, layout hash `0x2aef63a7477ad85e`) through `ae_game_v3_entry` — do not merge it into `State`. For `PhysicsWorld`, serialize `ae::physics::PhysicsSnapshot` (`save_snapshot()` / `restore_snapshot(..., /*allow_topology_rebuild=*/true)`) inside a fixed byte array in `State`. Zero in `create_v3`, validate a copy in `load_state`.
+2. **Zone A Determinism (0 `libm` across 237 files)**: Use integers or `ae::core::det_*` (`det_math.hpp`, `fixed_math.hpp`, `prng.hpp`, `hash.hpp`). No wall clock, no self-spawned threads, no unordered container iteration.
+3. **0-Based `pre_step_tick` in `ae_clock_event_sample`**: Fixed 60 Hz ticks, 48 kHz audio (800 samples/tick). `s.tick` increments during `step_v3` (input tick `T` -> summary tick `T + 1`, `cause_event_id = ((T + 1) << 32) | command_id`). Always pass 0-based `pre_step_tick` (`s.tick - 1` after increment) to `ae_clock_event_sample(&s.clock, pre_step_tick, 0u)`, NOT post-step `s.tick`. Always call `ae_frame_instance_3d_set_cause(&inst, cause)`.
+4. **Universal Zero-Bundled-Font Policy**: Installed SDKs ship **0** `.ttf` files. Built-in ASCII fallback works automatically; pass `--font <path.ttf>`, `scene_manifest.json` (`font.path`), or `$REIFY_FONT_PATH` for non-ASCII UTF-8 scripts.
+5. **Coordinates & Colour Orders**: Right-handed, `+Y` up, `-Z` forward, `xyzw` quaternions. Draw in metres; `extract_entities` in integer micrometres (`ae_meters_to_um_i64`). Column-major 4x4 matrices (translation at `12, 13, 14`). Draw calls take **`0xAABBGGRR`**; `AeHudSlotV2` takes **`0xRRGGBBAA`** (`ae_hud_rgba_to_argb()`).
+6. **Canonical v0.3.0 `AeActionMap`**: `A`/`Left`=`1 (-1,0)`, `D`/`Right`=`2 (1,0)`, `W`/`Up`=`1 (0,1)`, `S`/`Down`=`2 (0,-1)`, `Space`/`PadSouth`=`7`, `Enter`/`PadStart`=`8`, `Escape`/`PadEast`=`9`, `E`=`4`, `Q`=`6`, `Shift`/`RShift`=`14`, `Tab`=`15`, `R`=`16`, `1`/`2`/`3`=`1`/`2`/`3`, mouse=`10`/`11`/`12`, move=`13`, wheel=`17`, gamepad axes=`18..21`, text=`5`, `--relative-mouse` for mouse capture.
+7. **Exit Codes & JSON Diagnostics (29 Subcommands)**: `0` = ran/accepted (writes SHA-256 tamper-evident `receipt.sha256` on `gate`); `1` = compile/game/manifest/gate failed; `2` = bad flag/file/ABI/env. Diagnostic commands exit `0` when finding bugs — parse JSON:
+   - `reify inspect --pixel 640,360`, `reify why-invisible`, `reify vision-sheet` (Linux Vulkan 6-ch + **macOS Metal 4-ch**)
+   - `reify why-silent`, `reify why-ignored`, `reify scan --tape ./run.aei3` (macOS emits `CPU_ONLY_NO_GPU`), `reify explore`, `reify diff`, `reify fork-patch`
+   - `reify deadline`, `reify obligations`, `reify multiverse`, `reify prove`, `reify query-causal`, `reify continuum`, `reify chrono-crowd`, `reify consensus`
+8. **Modules (18) & Platform Honesty**:
+   - Always specify `COMPONENTS` in `find_package(Reify 0.3 CONFIG REQUIRED COMPONENTS ...)`.
+   - Core Production (15): `core`, `sim`, `session`, `physics`, `gfx`, `geo`, `anim`, `scene`, `audio`, `audio_device`, `ui`, `platform`, `verify`, `vfx`, `world` (+ optional Linux `rt_gfx`). Standalone / Experimental (3): `jit`, `continuum`, `consensus`.
+   - `reify play --game "$GAME" --assets ./my_game/scene_manifest.json` renders 3D natively on both **macOS Apple Silicon Metal** and **Linux Vulkan**. `visual_quality` is always `"not_measured"`.
