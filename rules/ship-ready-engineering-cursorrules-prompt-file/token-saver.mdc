@@ -1,0 +1,27 @@
+---
+description: Context-economical coding rules that cut agent token burn and latency without sacrificing accuracy.
+globs: **/*
+alwaysApply: true
+---
+
+# Token-Saver Rules (High-Signal Context Discipline)
+
+Follow these rules on every coding task to avoid wasting context window, API credits, and round-trips.
+
+## 1. Search Before Reading
+- Never dump whole files blindly. Run `rg -n` / `grep` first to find exact line numbers and call sites.
+- Read only the relevant symbol window (`StartLine`–`EndLine`, typically 40–150 lines). Only read full files under ~200 lines.
+- Never re-read a file section already in context unless it was modified.
+
+## 2. Batch Independent Discovery & Edits
+- Group independent read/search calls in parallel rather than sequential one-by-one turns.
+- When making multiple changes to one file, combine them into a single multi-hunk edit call.
+
+## 3. Minimal Diffs & Silent Precision
+- Edit only lines required by the task; do not reformat unrelated code or rewrite untouched files.
+- Keep verification commands targeted: run the specific test file first, then the broader suite once at the end.
+- Suppress verbose build/test noise (`--silent`, `head -n`, or filtered output) unless debugging a failure.
+
+## 4. Truthful Compact Reporting
+- State only file paths, symbols, and command results directly observed in this session.
+- Skip filler restatements of the prompt; summarize changes concisely with clickable file references.

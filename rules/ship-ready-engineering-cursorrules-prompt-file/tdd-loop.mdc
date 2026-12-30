@@ -1,0 +1,37 @@
+---
+description: Strict Red-Green-Refactor test-driven development loop for new features and bug fixes.
+globs: **/*
+alwaysApply: false
+---
+
+# TDD Loop (Red → Green → Refactor)
+
+Use this workflow whenever implementing a feature, fixing a bug, or changing business logic.
+
+## Core Rule
+
+Never write production behavior before watching a targeted test fail for the exact missing behavior or bug.
+
+## Execution Loop
+
+### 1. RED — Reproduce or Specify First
+- Locate the nearest existing test suite (`*.test.*`, `*.spec.*`, `tests/`). Follow existing test framework conventions.
+- Write **one** focused test asserting the expected behavior (or reproducing the bug).
+- Run ONLY that test file/case. Confirm it **fails for the expected reason** (assertion mismatch or missing symbol, not a syntax/import typo).
+- If fixing a bug, verify the failing test reproduces the bug before touching production files.
+
+### 2. GREEN — Minimal Correct Implementation
+- Write the smallest clean production code needed to make the failing test pass.
+- Do not add speculative flags, premature abstractions, or unrelated edits while turning the test green.
+- Re-run the targeted test and verify it passes cleanly.
+
+### 3. REFACTOR — Clean Without Changing Behavior
+- Remove duplication, extract cohesive helpers, tighten types/edge-case guards, and ensure comments explain *why*, not *what*.
+- Re-run the **full relevant test suite** (not just the single file) and linter/typecheck if configured.
+- All tests must pass with zero skipped/disabled assertions.
+
+## Anti-Patterns to Reject
+- Editing test assertions just to make a broken implementation pass.
+- Writing 300 lines of implementation before running a single test.
+- Mocking away the unit under test so the test only verifies mocks.
+- Reporting tests as passing after editing files without re-running them.
