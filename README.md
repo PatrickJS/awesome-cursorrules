@@ -191,6 +191,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [React (Chakra UI)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/react-chakra-ui-cursorrules-prompt-file.mdc) - React development with Chakra UI integration.
 - [RTL / Right-to-Left (i18n, Tailwind, React Native)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/rtl-right-to-left-i18n-cursorrules-prompt-file.mdc) - RTL development with logical CSS properties, Tailwind logical classes, bidirectional text, and automated auditing via rtlify-ai.
 - [Toss-Style Design System](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/toss-style-design-system.mdc) - Disciplined product UI with restrained color, grayscale hierarchy, typography, cards, metrics, dark mode, and accessibility.
+- [Unslop UI (Visual Craft & Anti-AI-Slop)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/unslop-ui-visual-craft-cursorrules-prompt-file.mdc) - Rules to prevent generic AI-generated visual habits (violet gradients, nested cards, default sans, pulsing dots, unsourced social proof) in web UIs. Source & DESIGN.md template at [unslopui.org/rules](https://unslopui.org/rules) (CC BY 4.0).
 
 ### State Management
 
