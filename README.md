@@ -312,6 +312,8 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 
 - [DevSecOps, SSDLC, and AppSec](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/security-devsecops-ssdls-appsec.mdc) - Secure coding, secret handling, dependency hygiene, authentication, authorization, security testing, and compliance documentation.
 
+- [Sensitive Change Review](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/security-sensitive-change-review.mdc) - Review sensitive changes to auth, permissions, CI, dependencies, and secrets before  merging.
+
 ### Documentation
 
 - [Gherkin Style Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/gherkin-style-testing-cursorrules-prompt-file.mdc) - Behavior-driven scenarios and acceptance criteria.
