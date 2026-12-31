@@ -1,0 +1,24 @@
+---
+description: Review sensitive changes to auth, permissions, CI, dependencies, and secrets before merging
+globs:
+alwaysApply: false
+---
+
+# Sensitive Change Review
+
+When a change touches authentication, authorization/permissions, CI/CD workflows, dependencies, or secrets handling, review it as a sensitive change — not as a routine diff.
+
+## Checklist
+
+- [ ] **Auth & permissions:** Who can do what after this change? Check for widened roles, missing authorization checks, session/token lifetime changes, and privilege-escalation paths. Denied cases must be tested, not only allowed ones.
+- [ ] **CI/CD:** Workflow changes are code execution. Pin third-party actions to a full commit SHA, keep `permissions:` least-privilege, and never expose secrets to untrusted triggers (e.g. `pull_request_target` with untrusted checkout).
+- [ ] **Dependencies:** Review the lockfile diff, not just the manifest. Verify new packages (name, publisher, install scripts), pin exact versions, and check advisories against the versions that will actually ship.
+- [ ] **Secrets:** No new secrets in code, config, logs, or fixtures. If a secret may have been exposed, revoke/rotate it — removing it from the diff is not enough.
+- [ ] **Tests:** Add or update tests for denied/unauthorized paths and for the sensitive behavior being changed.
+- [ ] **Shipped verification:** After merge, verify the shipped artifact/lockfile matches what was reviewed, and re-check exposure between releases when new advisories land.
+
+## Rules
+
+- Never auto-merge a sensitive change without a human reviewing the diff above.
+- Call out every sensitive file touched in the PR description, with the reason it is safe.
+- If reachability of a vulnerable path is claimed to be impossible, record the evidence.
