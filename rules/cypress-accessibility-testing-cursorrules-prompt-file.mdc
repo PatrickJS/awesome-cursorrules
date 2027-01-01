@@ -28,7 +28,7 @@ Document specific accessibility concerns being tested to improve test maintainab
 
 **1** **Descriptive Names**: Use test names that clearly describe the accessibility aspect being tested
 **2** **Page Organization**: Group accessibility tests by page or component using describe blocks
-**3** **General Compliance**: Run general accessibility validation with cy.wickA11y() on each page
+**3** **General Compliance**: Run general accessibility validation with cy.checkAccessibility() on each page
 **4** **Keyboard Navigation**: Test keyboard navigation through the application's critical paths
 **5** **ARIA Attributes**: Verify proper ARIA attributes on interactive elements
 **6** **Color Contrast**: Validate color contrast meets accessibility standards where possible
@@ -52,7 +52,7 @@ describe('Login Page Accessibility', () => {
   });
 
   it('should have no accessibility violations on login page', () => {
-    cy.wickA11y();
+    cy.checkAccessibility();
   });
 
   it('should allow keyboard navigation to submit button', () => {
