@@ -1,6 +1,6 @@
 ---
 description: App Store / Mac App Store submission, App Review rejections, sandbox, entitlements, Info.plist purpose strings, privacy manifest, signing and metadata. Use when the user prepares a release or gets a rejection.
-globs: "**/*.entitlements", "**/Info.plist", "**/PrivacyInfo.xcprivacy", "**/*.xcodeproj/project.pbxproj"
+globs: "**/*.entitlements,**/Info.plist,**/PrivacyInfo.xcprivacy,**/*.xcodeproj/project.pbxproj"
 alwaysApply: false
 ---
 
@@ -32,7 +32,8 @@ Use this rule when preparing a Mac App Store or iOS App Store submission, or whe
 ### Metadata and screenshots
 
 - Name and subtitle are at most 30 characters. Keywords are at most 100 bytes (Chinese characters are 3 bytes each in UTF-8).
-- No prices, competitor names or trademarks in metadata. No references to other platforms.
+- Under [Guideline 2.3.7](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata), avoid keyword stuffing with trademarks, popular app names, prices or unrelated terms. Keep metadata specific to its type, leave prices out of names, subtitles, screenshots and previews, and avoid other app references and unsupported claims in subtitles.
+- Under Guideline 2.3.10, exclude names, icons and images of other mobile platforms or alternative marketplaces from the app and its metadata unless they relate to specifically approved interactive functionality. Under [Guideline 4.1(c)](https://developer.apple.com/app-store/review/guidelines/#copycats), obtain the other developer's approval before using their icon, brand or product name in your app name or icon.
 - Screenshots show the app in use. Mac screenshots are 1280x800, 1440x900, 2560x1600 or 2880x1800, with no transparency.
 - Review Notes explain how to reach every feature, and a demo account is provided if the app requires login.
 
