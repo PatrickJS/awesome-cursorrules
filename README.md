@@ -228,6 +228,7 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [QA Bug Report](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/qa-bug-report-cursorrules-prompt-file.mdc) - QA development with bug report integration.
 - [TestRail Test Case](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/testrail-test-case-cursorrules-prompt-file.mdc) - TestRail development with test case integration.
 - [Vitest Unit Testing](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/vitest-unit-testing-cursorrules-prompt-file.mdc) - Vitest development with unit testing.
+- [Web App Live QA Verification](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/webapp-live-qa-verification-cursorrules-prompt-file.mdc) - Live user-journey, cross-page promise, and mobile viewport verification with optional outside-the-repo MCP testing.
 - [Xray Test Case](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/xray-test-case-cursorrules-prompt-file.mdc) - Xray development with test case integration.
 
 ### Hosting and Deployments
