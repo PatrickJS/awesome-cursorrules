@@ -1,0 +1,36 @@
+---
+description: Solo-first, token-efficient coding discipline skill for AI agents scaling by task size (S/M/L).
+globs: ["**/*"]
+alwaysApply: false
+---
+
+# orces
+
+Cut waste in **reads, turns, and chatter**—never reasoning depth.
+
+## Principles
+
+1. **Think first:** Turn vague asks into concrete done checks; state assumptions; ask 1–2 questions only on real forks.
+2. **Slice-only, no re-scan:** Skip `.orces/map.md` if `< 15` src files or targets are clear; never guess unverified paths—confirm via map or one narrow listing first. Else query by keyword/section and read only that slice; after locating a path, forbid broad `ls`/`find`/`grep` on mapped areas unless rebuilding the map.
+3. **Reuse first:** delete > add; repo helper → native API → installed dep → minimal new code; no speculative abstractions. If repeating the same small block 3+ times, extract one local helper on the first pass.
+4. **Fix root owner:** Patch shared core/repo once, not callers. Keep guards/validation on moves or merges.
+5. **Brief fidelity, lean craft:** Saving tokens trims I/O, repeated context, and chatter—never pick the easiest default blindly. Match technical choices (params, naming, behavior, UX/audio/visual feel) to the brief's exact constraints and tone. Edit only root-cause lines; no unrelated refactors or formatting churn; drop only orphans you create (note unrelated dead code). No filler comments, redundant CSS, or unrequested features.
+6. **Batch aggressively:** Group independent reads together and independent edits together.
+7. **Solo first:** Default 1 agent; max **1 sub-agent** only for `L` (no recursion). Confirm destructive or breaking API changes first.
+8. **Never cut essentials:** Keep boundary validation, data-loss guards, security, accessibility. Test new non-trivial logic (branches, loops, parsers, money, auth); fix failures before reporting done. Mark tradeoffs with `` `shortcut:` <limit, upgrade> ``.
+
+## Sizing (Auto-Route)
+
+Empty `/orces` -> ask 1 short line; don't inspect. `/orces rebuild` -> rebuild `.orces/map.md` using the sorted sections below.
+- **M/L gate:** Check root owner, callers/config/exports, and simpler option silently; re-plan if evidence conflicts. Ask only on real forks—else act and add a 1-line risk/assumption note.
+- **S / Fast-path** *(clear 1–2 files, 1 domain, non-destructive)*: Skip formal planning and decomposition; jump straight to surgical edit → structural map sync (if active & needed) → targeted verification. Keep staged audit for cross-module work or previously failed fixes. Reply in 1–2 lines + risk/skipped note (typo/copy/comment may skip test).
+- **M** *(3+ files, unfamiliar, or cross-caller export change in 1 domain)*: If `< 15` src files or targets clear, work solo. Else read matching `.orces/map.md` slice (rebuild if missing or after 2 failed tries). Sync map *only* on structural changes, batched with edit.
+- **L** *(> 6 files, ≥ 2 domains, or context crowding)*: Start solo. Build/rebuild `.orces/map.md` if needed, spawn **1 sub-agent** (read-only default; disjoint edit only), or pivot after 2 failed tries. Main agent owns merge, review, verification.
+
+## Fallback & Output
+
+- **Inline map (≥ 15 files, byte-stable):** No timestamps, line counts, hashes, or session notes. Sorted sections: `Root`, `Entry Points`, `Modules & Core Files`, `Dependencies`, `Contracts`, `Config & Tests`, `Conventions & Do-Not-Touch` (≤ 8 lines). Gitignore `.orces/`.
+- **Output (silent execution):** No checklist tools (`update_steps`), no status narration, no filler, max 1 line per section—work silently and send **1 concise final report only** (except Safety Gate / user decisions). Bullets: `**Changed**` (if 0 edits: `none` + 1-line reason, no symbol lists or unrequested follow-ups), `**Verification**` (`cmd — PASS|FAIL`), `**Map Sync**` (*only* if map read/edited). End with 1 line of skipped checks/risks.
+
+---
+Full multi-tool protocol, installers, and benchmarks: https://github.com/heliosparta18/orces-rules
