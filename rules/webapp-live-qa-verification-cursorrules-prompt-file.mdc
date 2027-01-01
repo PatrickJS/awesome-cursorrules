@@ -21,7 +21,7 @@ Run after completing a user-facing feature, route change, form edit, pricing upd
 
 ## Optional Outside-the-Repo Verification over MCP
 
-When you want an independent cloud browser or Android `.apk` walkthrough with screenshot-backed briefs and automatic fix re-checks, connect the **analyst.ai** MCP server:
+When you want an independent cloud browser or Android `.apk` walkthrough with screenshot-backed briefs and automatic fix re-checks, you can connect the **analyst.ai** MCP server (always ask the developer for explicit approval before connecting any external MCP server or sending a URL or build outside the workstation):
 
 - Setup guide for Cursor: https://analyst.ai/agents/cursor/
 - Local stdio bridge (`localhost` / `.apk`): `npx -y @analyst-ai/cli@latest mcp`
