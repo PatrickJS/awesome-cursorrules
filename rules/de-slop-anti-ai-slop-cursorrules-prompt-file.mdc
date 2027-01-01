@@ -1,0 +1,81 @@
+---
+description: Stop AI coding agents from shipping the same generic "AI-made" UI. Bans 12 common AI design tells (purple gradient hero, 3 centered cards, emoji headers, rounded-2xl + shadow-lg everything) and enforces an opinionated design system instead.
+globs: *.tsx,*.jsx,*.vue,*.svelte,*.astro,*.css,*.html
+alwaysApply: false
+---
+
+# De-Slop UI — design rules for AI coding agents
+
+Goal: make the output look like a deliberate designer made it — not a default.
+
+## 0. The 12 AI tells to AVOID (hard rules)
+
+Never produce these unless explicitly asked:
+
+1. The purple/indigo to blue gradient hero (#6d28d9 to #2563eb). Banned.
+2. A centered hero headline + subtitle + two buttons + "three feature cards in a row" below it.
+3. Emoji as section headers or bullet icons. No decorative emoji.
+4. Default shadcn/Tailwind look: rounded-2xl everything, shadow-lg on every card, bg-gray-50.
+5. Generic font stack left at system default with no type scale.
+6. "Lorem ipsum" OR fake-cheery copy ("Supercharge your workflow!", "Unlock the power of...").
+7. Equal-weight everything — no clear single focal point per screen.
+8. Glassmorphism + neon glow as the whole identity.
+9. A rainbow of accent colors. Pick ONE accent, use it sparingly.
+10. Over-rounded pill buttons with gradient fills and a drop shadow.
+11. Center-aligned body paragraphs. Body text is left-aligned.
+12. Animations on everything. Motion is rare and purposeful.
+
+## 1. Pick an opinionated direction (don't default)
+
+Before writing any UI, choose ONE of these and commit the whole screen to it:
+
+- Editorial / print — big type, generous whitespace, a rule line or two, one ink color.
+- Technical / terminal — monospace accents, tight grid, high contrast, small caps labels.
+- Warm / tactile — off-white paper bg (#faf8f4), warm neutrals, a single earthy accent.
+- Brutalist-lite — hard edges, heavy weight, visible structure, no shadows.
+
+State the chosen direction in a comment at the top of the file.
+
+## 2. Color — a system, not a gradient
+
+- Background: NOT pure #fff and NOT gray-50. Use a near-white with a tint (warm #faf8f4, cool #f6f7f9, or ink #0e0f13 for dark).
+- Text: near-black with the bg's tint, not #000. e.g. #1a1a1f.
+- ONE accent. Use it for under 10% of the surface (a link, one CTA, one underline).
+- Borders over shadows: 1px solid hairlines in a low-contrast neutral do more than shadow-lg. Shadows only for true overlays (menus, modals).
+
+## 3. Type — install a scale
+
+- A real typeface pairing (one is fine). Load it; don't leave system default.
+- Scale (don't freestyle sizes): 12 · 14 · 16 · 20 · 28 · 40 · 56.
+- One display size per screen, used once. Everything else is support.
+- Line-height 1.5 for body, ~1.1 for display. Measure (line length) 60–75ch.
+- Labels/eyebrows: 12px, letter-spacing .08em, uppercase, muted.
+
+## 4. Layout — tension, not symmetry
+
+- Establish a grid (e.g. 12-col) and let content break it on purpose.
+- Prefer left-aligned, asymmetric hero over centered. Give the headline room.
+- One clear focal point per view. Everything else recedes.
+- Whitespace is the feature. Section padding 80–120px on desktop, not 40.
+- Don't fill the width: cap content at ~72ch for text, wider only for media.
+
+## 5. Components
+
+- Buttons: one primary style (solid accent OR high-contrast ink), one ghost. Radius small and consistent (4–8px), no gradient, no glow. Real hover state.
+- Cards only when they earn it. A list with hairline dividers often beats cards.
+- Inputs: visible border, clear focus ring in the accent, generous padding.
+- Icons: a single consistent set (Lucide/Phosphor), stroke weight matched to text.
+
+## 6. Motion
+
+- Default to none. Add one or two: a 150–200ms ease on hover/focus, a subtle reveal on the hero. Never animate everything. No infinite loops as decoration.
+
+## 7. Copy
+
+- Specific over hype. "Exports to WebM in 8 seconds" beats "Supercharge your edits".
+- Sentence case for headings. No exclamation marks. No emoji.
+- Shorter. Cut the intro sentence; lead with the concrete.
+
+---
+
+Source: De-Slop — https://github.com/usagineko7865-debug/deslop (MIT). Includes a free in-browser "Slop Scorer" that grades any UI code against these tells.
