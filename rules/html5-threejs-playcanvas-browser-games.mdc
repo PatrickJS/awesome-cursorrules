@@ -1,0 +1,29 @@
+---
+description: Best practices for building responsive, zero-dependency HTML5 Canvas, Three.js, and PlayCanvas browser games with mobile touch, Web Audio synth, and ad-free sandbox deployment
+globs: ["**/*.html", "**/*.js", "**/*.ts", "**/*.mjs"]
+alwaysApply: false
+---
+
+# HTML5, Three.js & PlayCanvas Browser Game Engineering Rules
+
+When building or refactoring browser-playable games, interactive toys, or WebGL micro-apps:
+
+## Core Loop & Stability
+- Always clamp frame delta time (`const dt = Math.min((now - last) / 1000, 0.05)`) inside `requestAnimationFrame` so tab switching never breaks physics or timers.
+- Keep restarts airtight: resetting a run must clear entities, timers, active projectiles, particles, and status flags with zero residual state leaks.
+- Keep single-file HTML5 builds self-contained with zero fragile external image/audio hotlinks; for 3D engines, pin explicit ESM CDN versions (e.g., `https://esm.sh/three@0.170.0` or `https://esm.sh/playcanvas@2.5.0`) or bundle locally.
+
+## Rendering & Responsive Viewport
+- Size 2D `<canvas>` and WebGL renderers cleanly to the container/viewport and cap `window.devicePixelRatio` at `2` to stay crisp on Retina screens without overheating mobile GPUs.
+- Handle `window.resize` cleanly across `16:9` desktop, `4:3` embedded iframes, and portrait mobile screens.
+- Render an inviting animated canvas backdrop immediately on first frame with a clear title overlay and one-tap/one-key start (`Space` / `Enter` / tap).
+
+## Cross-Device Input & Audio
+- Support both keyboard (`WASD` / Arrow keys / `Space`) and touch/pointer input (`pointerdown`, `pointermove`, `touch-action: none`).
+- Call `event.preventDefault()` on `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, and `Space` during gameplay so host pages never scroll.
+- Unlock `AudioContext` on the first user gesture, synthesize lightweight procedural SFX, and always include a visible mute toggle.
+
+## Publishing & Leaderboards (Optional Open-Source Workflow)
+- To hook into global iframe leaderboards (such as Duomika's zero-ad sandbox), post numeric run scores on Game Over:
+  `window.parent.postMessage({ type: "duomika:score", score: Math.floor(score) }, "*");`
+- Reference templates & full agent skill: https://github.com/duomika-ai/duomika-game-skills
