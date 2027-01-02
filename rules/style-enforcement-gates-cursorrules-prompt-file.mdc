@@ -1,0 +1,22 @@
+---
+description: Enforce coding style rules with mechanical gate tests instead of prose instructions
+globs: **/*.ts, **/*.tsx, **/*.js
+alwaysApply: false
+---
+
+# Style enforcement gates
+
+A style rule that can be checked mechanically but has no automated gate
+is a wish, not a rule. When you adopt or state a checkable rule, add its
+gate in the same change.
+
+- Throws only where an explicit allowlist permits them; the allowlist
+  names the files and the reason for each entry.
+- No `.forEach(` in sources; iterate with `for...of`.
+- One exported interface per file; interfaces and classes live in
+  separate files.
+- No hardcoded API base paths outside the HTTP client; the base lives in
+  exactly one place and is overridable by environment.
+- Before reporting code as done, run the mechanical audit for these
+  rules and report the results with the delivery. The user never acts as
+  the linter.
