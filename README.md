@@ -112,6 +112,8 @@ By adding selected `.mdc` files to `.cursor/rules/`, you can use these rules dir
 - [Vue 3 (Composition API)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/vue3-composition-api-cursorrules-prompt-file.mdc) - Vue 3 development with Composition API integration.
 - [Vue/Nuxt Full AI Stack](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/vue-claude-stack.mdc) - Complete AI coding setup for Vue 3 & Nuxt 3 with Cursor Project Rules, CLAUDE.md, Copilot instructions, and generation skills.
 
+- [GEO & AI Search Readiness (llms.txt, robots.txt, JSON-LD)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/geo-ai-search.mdc) - Keep `/llms.txt`, RFC 9309 AI crawler rules (`GPTBot`, `ClaudeBot`, `PerplexityBot`), non-JS SSR HTML, and Schema.org JSON-LD readable without ranking guarantees.
+
 ### Backend and Full-Stack
 
 - [Cloudflare Workers (Hono, Angular)](https://github.com/PatrickJS/awesome-cursorrules/blob/main/rules/cloudflare-workers-hono-angular-saas-cursorrules-prompt-file.mdc) - Full-stack SaaS applications on Cloudflare Workers with Hono APIs, Angular frontends, typed RPC, D1/Neon, and production observability.
