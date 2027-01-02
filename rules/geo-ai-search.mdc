@@ -1,19 +1,19 @@
 ---
-description: Ensure web pages, /llms.txt, robots.txt, and Schema.org JSON-LD stay readable by AI search crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended) with zero ranking guarantees.
-globs: **/llms.txt, **/robots.txt, **/*.astro, **/*.html, **/layout.tsx, **/app/layout.tsx
+description: Ensure web pages, /llms.txt, robots.txt, and Schema.org JSON-LD stay readable by AI search crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot) and respect Google-Extended without ranking guarantees.
+globs: **/llms.txt, **/robots.txt, **/*.astro, **/*.html, **/*.svelte, **/*.vue, **/*.mdx, **/layout.tsx, **/app/layout.tsx, **/page.tsx, **/app/page.tsx
 alwaysApply: false
 ---
 
 # AI Search & Crawler Readiness Rules
 
-When editing public web layouts, `robots.txt`, `/llms.txt`, or structured data:
+When editing public web layouts, page files, `robots.txt`, `/llms.txt`, or structured data:
 
 1. **`/llms.txt` Integrity**
    - Serve plain text (`text/plain; charset=utf-8`), never an SPA HTML fallback returning HTTP `200`.
    - Start with a single `# Brand Name` heading, a `> ` concise summary blockquote, and categorized Markdown links (`- [Title](https://canonical-url): brief note`).
 
 2. **`/robots.txt` (RFC 9309)**
-   - Be explicit about AI crawler access (`GPTBot`, `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`).
+   - Be explicit about AI crawler access (`GPTBot`, `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `PerplexityBot`) and usage-control tokens such as `Google-Extended` (which is not a separate HTTP crawler).
    - Remember that a bot-specific `User-agent:` group completely overrides the `*` group; duplicate required `Allow`/`Disallow` lines when adding a bot-specific block.
 
 3. **Non-JS HTML & SSR**
@@ -22,10 +22,11 @@ When editing public web layouts, `robots.txt`, `/llms.txt`, or structured data:
 
 4. **Schema.org JSON-LD**
    - Emit valid JSON (no trailing commas or unescaped newlines) inside `<script type="application/ld+json">`.
-   - Include `Organization` (with canonical `url` and verified `sameAs` links) and page-appropriate `Product`, `SoftwareApplication`, `Service`, or `FAQPage` markup matching visible page content.
+   - Include `Organization` (with canonical `url` and verified `sameAs` links) and page-appropriate `Product`, `SoftwareApplication`, `Service`, or `FAQPage` markup matching visible page content. Validate properties (not just syntax) before shipping.
 
 5. **Cloudflare WAF Precedence**
-   - Managed bot rules or rate limits can silently return HTTP `403` to AI crawlers even when `robots.txt` allows them. Use a verified-bot skip expression (`cf.client.bot`) when allowing AI search crawlers.
+   - Managed bot rules or rate limits can silently return HTTP `403` to AI crawlers even when `robots.txt` allows them.
+   - Do **not** skip WAF checks for all verified bots indiscriminately: combine `cf.client.bot` with explicit AI crawler user-agent or verified-bot-category matching, limit the skip strictly to the blocking rule/phase, and exclude sensitive paths (`/admin`, `/api/`, `/checkout`).
 
 6. **Honest Claims**
    - AI answer engines are probabilistic. Never write copy promising guaranteed AI rankings, placements, or fixed citation rates.
