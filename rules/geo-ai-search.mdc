@@ -1,19 +1,23 @@
 ---
-description: Ensure web pages, /llms.txt, robots.txt, and Schema.org JSON-LD stay readable by AI search crawlers (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot) and respect Google-Extended without ranking guarantees.
-globs: **/llms.txt, **/robots.txt, **/*.astro, **/*.html, **/*.svelte, **/*.vue, **/*.mdx, **/layout.tsx, **/app/layout.tsx, **/page.tsx, **/app/page.tsx
+description: Ensure web pages, /llms.txt, robots.txt, and Schema.org JSON-LD stay readable by AI search crawlers (separating training vs search vs user-fetch tokens) without ranking guarantees.
+globs: **/llms.txt, **/robots.txt, **/robots.ts, **/llms.txt/route.ts, **/llms.txt.ts, **/[llms.txt].ts, **/*.astro, **/*.html, **/*.svelte, **/*.vue, **/*.mdx, **/layout.tsx, **/app/layout.tsx, **/page.tsx, **/app/page.tsx
 alwaysApply: false
 ---
 
 # AI Search & Crawler Readiness Rules
 
-When editing public web layouts, page files, `robots.txt`, `/llms.txt`, or structured data:
+When editing public web layouts, page files, `robots.txt`, `/llms.txt`, generated crawler endpoints, or structured data:
 
 1. **`/llms.txt` Integrity**
    - Serve plain text (`text/plain; charset=utf-8`), never an SPA HTML fallback returning HTTP `200`.
    - Start with a single `# Brand Name` heading, a `> ` concise summary blockquote, and categorized Markdown links (`- [Title](https://canonical-url): brief note`).
 
-2. **`/robots.txt` (RFC 9309)**
-   - Be explicit about AI crawler access (`GPTBot`, `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `PerplexityBot`) and usage-control tokens such as `Google-Extended` (which is not a separate HTTP crawler).
+2. **`/robots.txt` (RFC 9309) — Separate Training, Search & User-Fetch Tokens**
+   - **OpenAI:** `GPTBot` (training), `OAI-SearchBot` (search indexing), `ChatGPT-User` (user-initiated fetch).
+   - **Anthropic:** `ClaudeBot` (training), `Claude-SearchBot` (search indexing), `Claude-User` (user-initiated fetch).
+   - **Perplexity:** `PerplexityBot` (search indexing).
+   - **Google:** `Google-Extended` (usage-control token in `robots.txt`, not a separate HTTP crawler).
+   - Keeping these explicit lets you allow search indexing and user-initiated fetches without implicitly allowing model training.
    - Remember that a bot-specific `User-agent:` group completely overrides the `*` group; duplicate required `Allow`/`Disallow` lines when adding a bot-specific block.
 
 3. **Non-JS HTML & SSR**
